@@ -32,6 +32,7 @@ export function buildQuery(bbox, { pad = 0.0002 } = {}) {
   node["natural"="tree"](${bb});
   way["natural"="tree_row"](${bb});
   way["barrier"="hedge"](${bb});
+  way["aeroway"~"^(runway|taxiway|apron)$"](${bb});
   way["natural"="wood"](${bb});
   way["landuse"="forest"](${bb});
   relation["natural"="wood"](${bb});

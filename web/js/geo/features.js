@@ -345,6 +345,19 @@ export function buildFeatures(frame, osm, opts = {}) {
     const local = l.pts.map(([lon, lat]) => frame.toLocal(lon, lat));
     for (const piece of clipPolylineToRect(local, rect)) for (const s of samplePolyline(piece, 8)) trees.push({ ...treeFrom(l.tags, s.x, s.z, 9), src: 'row' });
   }
+  // airfields (aeroway=runway / taxiway lines and areas, apron areas): the planes' spots (n64/planes.js)
+  const aeroways = [];
+  for (const l of osm.lines) {
+    const k = l.tags.aeroway;
+    if (k !== 'runway' && k !== 'taxiway') continue;
+    const local = l.pts.map(([lon, lat]) => frame.toLocal(lon, lat));
+    for (const piece of clipPolylineToRect(local, rect)) if (piece.length >= 2) aeroways.push({ kind: k, points: piece.map(([x, z]) => [Math.round(x * 100) / 100, Math.round(z * 100) / 100]), width: parseLength(l.tags.width) ?? (k === 'runway' ? 30 : 15) });
+  }
+  for (const a of osm.areas) {
+    const k = a.tags.aeroway;
+    if (k !== 'runway' && k !== 'taxiway' && k !== 'apron') continue;
+    for (const p of areaToPolys(frame, a, rect, { minDist: 0.5, minArea: 200 })) aeroways.push({ kind: k, outline: p.outline });
+  }
   // hedges (barrier=hedge): clipped polylines, height / width from the tags (vegetation: hedges.js)
   const hedges = [];
   for (const l of osm.lines) {
@@ -406,5 +419,5 @@ export function buildFeatures(frame, osm, opts = {}) {
   Object.assign(stats, { pois: names.stats.pois || 0, poisOverture: names.stats.overture || 0, roadsNamed: names.stats.roadsNamed || 0, addresses: names.stats.addresses || 0 });
   stats.hedges = hedges.length;
   stats.waterways = waterways.length; stats.waterPoints = waterPoints.length;
-  return { buildings, roads, water, waterways, waterPoints, trees: treesOut, hedges, plazas, woods, landcover, pois: names.pois, addresses: names.addresses, stats };
+  return { buildings, roads, water, waterways, waterPoints, trees: treesOut, hedges, aeroways, plazas, woods, landcover, pois: names.pois, addresses: names.addresses, stats };
 }

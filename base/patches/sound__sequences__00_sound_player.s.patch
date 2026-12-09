@@ -1,0 +1,630 @@
+diff --git a/sound/sequences/00_sound_player.s b/sound/sequences/00_sound_player.s
+index 9d7dd55..36c1d7e 100644
+--- a/sound/sequences/00_sound_player.s
++++ b/sound/sequences/00_sound_player.s
+@@ -12,7 +12,7 @@ seq_setmutescale 0
+   seq_setvol 127
+ #endif
+ seq_settempo 120
+-seq_initchannels 0x3ff
++seq_initchannels 0xffff
+ seq_startchannel 0, .channel0
+ seq_startchannel 1, .channel1
+ seq_startchannel 2, .channel2
+@@ -23,6 +23,14 @@ seq_startchannel 6, .channel6
+ seq_startchannel 7, .channel7
+ seq_startchannel 8, .channel38
+ seq_startchannel 9, .channel59
++// Earth 64 (base/src/earth64/e64_sound.c): channels 10-14 hold loops (the engine, the tyres, the ambience) whose
++// volume, pitch and pan the game sets itself every frame; 15 plays one-shots (doors, crashes, birds, horns)
++seq_startchannel 10, .channel_e64_loop
++seq_startchannel 11, .channel_e64_loop
++seq_startchannel 12, .channel_e64_loop
++seq_startchannel 13, .channel_e64_loop
++seq_startchannel 14, .channel_e64_loop
++seq_startchannel 15, .channel_e64_fx
+ .seq_loop:
+ seq_delay 20000
+ seq_jump .seq_loop
+@@ -2066,6 +2074,8 @@ sound_ref .sound_mario_wah2
+   sound_ref .sound_peach_for_mario
+   sound_ref .sound_peach_mario2
+ #endif
++// Earth 64: entries 0x40.. = Dario's, Trump's and Elon's own voice lines, and their scripts (src/earth64/e64_voice.c)
++#include "e64_voices.inc"
+ 
+ .sound_mario_jump_hoo:
+ chan_setbank 8
+@@ -8195,3 +8205,592 @@ envelope_line 1000 32700
+ envelope_line 10 16000
+ envelope_line 200 32760
+ envelope_goto 3
++
++// ---------------------------------------------------------------------------------------- Earth 64
++// bank 11 of this sequence: 26_e64 (sound/samples/sfx_e64, synthesised by base/tools/synth_sounds.py); the
++// dyntable's order is e64_sound.c's E64_SND_* (= the bank's instrument order)
++.channel_e64_loop:
++chan_largenoteson
++chan_setinstr 0
++chan_setpanmix 127
++chan_setnotepriority 14
++chan_setval 0
++chan_iowriteval 5
++chan_setdyntable .channel_e64_table
++chan_jump .main_loop_146
++
++.channel_e64_fx:
++chan_largenoteson
++chan_setinstr 0
++chan_setpanmix 127
++chan_setnotepriority 14
++chan_setval 0
++chan_iowriteval 5
++chan_setdyntable .channel_e64_table
++chan_jump .main_loop_023589
++
++.channel_e64_table:
++sound_ref .sound_e64_engine_lo
++sound_ref .sound_e64_engine_hi
++sound_ref .sound_e64_squeal
++sound_ref .sound_e64_road
++sound_ref .sound_e64_traffic
++sound_ref .sound_e64_park
++sound_ref .sound_e64_water
++sound_ref .sound_e64_wind
++sound_ref .sound_e64_door_open
++sound_ref .sound_e64_door_close
++sound_ref .sound_e64_starter
++sound_ref .sound_e64_crash
++sound_ref .sound_e64_pop
++sound_ref .sound_e64_horn
++sound_ref .sound_e64_bird_sparrow
++sound_ref .sound_e64_bird_warbler
++sound_ref .sound_e64_bird_tit
++sound_ref .sound_e64_pigeon
++sound_ref .sound_e64_far_horn
++sound_ref .sound_e64_siren
++sound_ref .sound_e64_prop
++sound_ref .sound_e64_stall
++sound_ref .sound_e64_boom
++sound_ref .sound_e64_fire
++sound_ref .sound_e64_punch_jab
++sound_ref .sound_e64_punch_hook
++sound_ref .sound_e64_punch_kick
++sound_ref .sound_e64_people_00
++sound_ref .sound_e64_people_01
++sound_ref .sound_e64_people_02
++sound_ref .sound_e64_people_03
++sound_ref .sound_e64_people_04
++sound_ref .sound_e64_people_05
++sound_ref .sound_e64_people_06
++sound_ref .sound_e64_people_07
++sound_ref .sound_e64_people_08
++sound_ref .sound_e64_people_09
++sound_ref .sound_e64_people_10
++sound_ref .sound_e64_people_11
++sound_ref .sound_e64_people_12
++sound_ref .sound_e64_people_13
++sound_ref .sound_e64_people_14
++sound_ref .sound_e64_people_15
++sound_ref .sound_e64_people_16
++sound_ref .sound_e64_people_17
++sound_ref .sound_e64_people_18
++sound_ref .sound_e64_people_19
++sound_ref .sound_e64_people_20
++sound_ref .sound_e64_people_21
++sound_ref .sound_e64_people_22
++sound_ref .sound_e64_people_23
++sound_ref .sound_e64_duel_cut_light
++sound_ref .sound_e64_duel_cut_heavy
++sound_ref .sound_e64_duel_spin
++sound_ref .sound_e64_duel_clash
++sound_ref .sound_e64_duel_parry
++sound_ref .sound_e64_duel_flesh
++sound_ref .sound_e64_duel_flesh_heavy
++sound_ref .sound_e64_duel_gore
++sound_ref .sound_e64_duel_fall
++sound_ref .sound_e64_duel_scrape
++sound_ref .sound_e64_duel_ring
++sound_ref .sound_e64_duel_cut_light_b
++sound_ref .sound_e64_duel_cut_heavy_b
++sound_ref .sound_e64_duel_clash_b
++sound_ref .sound_e64_duel_flesh_b
++sound_ref .sound_e64_duel_flesh_heavy_b
++sound_ref .sound_e64_duel_gore_b
++sound_ref .sound_e64_duel_crack
++sound_ref .sound_e64_splat
++
++// a loop: one endless legato note (the game stops it through IO slot 0)
++.layer_e64_hold:
++layer_somethingon
++.layer_e64_hold_loop:
++layer_note1 39, 0x7fff, 127
++layer_jump .layer_e64_hold_loop
++
++.sound_e64_engine_lo:
++chan_setbank 11
++chan_setinstr 0
++chan_setlayer 0, .layer_e64_hold
++chan_end
++
++.sound_e64_engine_hi:
++chan_setbank 11
++chan_setinstr 1
++chan_setlayer 0, .layer_e64_hold
++chan_end
++
++.sound_e64_squeal:
++chan_setbank 11
++chan_setinstr 2
++chan_setlayer 0, .layer_e64_hold
++chan_end
++
++.sound_e64_road:
++chan_setbank 11
++chan_setinstr 3
++chan_setlayer 0, .layer_e64_hold
++chan_end
++
++.sound_e64_traffic:
++chan_setbank 11
++chan_setinstr 4
++chan_setlayer 0, .layer_e64_hold
++chan_end
++
++.sound_e64_park:
++chan_setbank 11
++chan_setinstr 5
++chan_setlayer 0, .layer_e64_hold
++chan_end
++
++.sound_e64_water:
++chan_setbank 11
++chan_setinstr 6
++chan_setlayer 0, .layer_e64_hold
++chan_end
++
++.sound_e64_wind:
++chan_setbank 11
++chan_setinstr 7
++chan_setlayer 0, .layer_e64_hold
++chan_end
++
++.sound_e64_door_open:
++chan_setbank 11
++chan_setinstr 8
++chan_setlayer 0, .layer_e64_door_open
++chan_end
++
++.layer_e64_door_open:
++layer_note1 39, 48, 127
++layer_end
++
++.sound_e64_door_close:
++chan_setbank 11
++chan_setinstr 9
++chan_setlayer 0, .layer_e64_door_close
++chan_end
++
++.layer_e64_door_close:
++layer_note1 39, 62, 127
++layer_end
++
++.sound_e64_starter:
++chan_setbank 11
++chan_setinstr 10
++chan_setlayer 0, .layer_e64_starter
++chan_end
++
++.layer_e64_starter:
++layer_note1 39, 142, 127
++layer_end
++
++.sound_e64_crash:
++chan_setbank 11
++chan_setinstr 11
++chan_setlayer 0, .layer_e64_crash
++chan_end
++
++.layer_e64_crash:
++layer_note1 39, 146, 127
++layer_end
++
++.sound_e64_pop:
++chan_setbank 11
++chan_setinstr 12
++chan_setlayer 0, .layer_e64_pop
++chan_end
++
++.layer_e64_pop:
++layer_note1 39, 24, 127
++layer_end
++
++.sound_e64_horn:
++chan_setbank 11
++chan_setinstr 13
++chan_setlayer 0, .layer_e64_hold
++chan_end
++
++.sound_e64_bird_sparrow:
++chan_setbank 11
++chan_setinstr 14
++chan_setlayer 0, .layer_e64_bird_sparrow
++chan_end
++
++.layer_e64_bird_sparrow:
++layer_note1 39, 52, 127
++layer_end
++
++.sound_e64_bird_warbler:
++chan_setbank 11
++chan_setinstr 15
++chan_setlayer 0, .layer_e64_bird_warbler
++chan_end
++
++.layer_e64_bird_warbler:
++layer_note1 39, 115, 127
++layer_end
++
++.sound_e64_bird_tit:
++chan_setbank 11
++chan_setinstr 16
++chan_setlayer 0, .layer_e64_bird_tit
++chan_end
++
++.layer_e64_bird_tit:
++layer_note1 39, 100, 127
++layer_end
++
++.sound_e64_pigeon:
++chan_setbank 11
++chan_setinstr 17
++chan_setlayer 0, .layer_e64_pigeon
++chan_end
++
++.layer_e64_pigeon:
++layer_note1 39, 94, 127
++layer_end
++
++.sound_e64_far_horn:
++chan_setbank 11
++chan_setinstr 18
++chan_setlayer 0, .layer_e64_far_horn
++chan_end
++
++.layer_e64_far_horn:
++layer_note1 39, 94, 127
++layer_end
++
++.sound_e64_siren:
++chan_setbank 11
++chan_setinstr 19
++chan_setlayer 0, .layer_e64_siren
++chan_end
++
++.layer_e64_siren:
++layer_note1 39, 310, 127
++layer_end
++
++// the plane (e64_plane.c): the propeller's drone and the stall horn, loops held like the engine's
++.sound_e64_prop:
++chan_setbank 11
++chan_setinstr 20
++chan_setlayer 0, .layer_e64_hold
++chan_end
++
++.sound_e64_stall:
++chan_setbank 11
++chan_setinstr 21
++chan_setlayer 0, .layer_e64_hold
++chan_end
++
++// the jet's crash (e64_plane_boom.c): the blast (a one-shot, 3.4 s) and the wreck's fire (a loop)
++.sound_e64_boom:
++chan_setbank 11
++chan_setinstr 22
++chan_setlayer 0, .layer_e64_boom
++chan_end
++
++.layer_e64_boom:
++layer_note1 39, 330, 127
++layer_end
++
++.sound_e64_fire:
++chan_setbank 11
++chan_setinstr 23
++chan_setlayer 0, .layer_e64_hold
++chan_end
++
++// a blow landing on a townsperson (e64_sound_punch) and the townspeople's cries (e64_sound_cry: 4 voices x 6
++// cries, on channels 10 / 11 on foot); one-shots whose note outlasts the sample (the game times them itself)
++.layer_e64_punch:
++layer_note1 39, 40, 127
++layer_end
++
++.layer_e64_voice:
++layer_note1 39, 160, 127
++layer_end
++
++.sound_e64_punch_jab:
++chan_setbank 11
++chan_setinstr 24
++chan_setlayer 0, .layer_e64_punch
++chan_end
++
++.sound_e64_punch_hook:
++chan_setbank 11
++chan_setinstr 25
++chan_setlayer 0, .layer_e64_punch
++chan_end
++
++.sound_e64_punch_kick:
++chan_setbank 11
++chan_setinstr 26
++chan_setlayer 0, .layer_e64_punch
++chan_end
++
++.sound_e64_people_00:
++chan_setbank 11
++chan_setinstr 27
++chan_setlayer 0, .layer_e64_voice
++chan_end
++
++.sound_e64_people_01:
++chan_setbank 11
++chan_setinstr 28
++chan_setlayer 0, .layer_e64_voice
++chan_end
++
++.sound_e64_people_02:
++chan_setbank 11
++chan_setinstr 29
++chan_setlayer 0, .layer_e64_voice
++chan_end
++
++.sound_e64_people_03:
++chan_setbank 11
++chan_setinstr 30
++chan_setlayer 0, .layer_e64_voice
++chan_end
++
++.sound_e64_people_04:
++chan_setbank 11
++chan_setinstr 31
++chan_setlayer 0, .layer_e64_voice
++chan_end
++
++.sound_e64_people_05:
++chan_setbank 11
++chan_setinstr 32
++chan_setlayer 0, .layer_e64_voice
++chan_end
++
++.sound_e64_people_06:
++chan_setbank 11
++chan_setinstr 33
++chan_setlayer 0, .layer_e64_voice
++chan_end
++
++.sound_e64_people_07:
++chan_setbank 11
++chan_setinstr 34
++chan_setlayer 0, .layer_e64_voice
++chan_end
++
++.sound_e64_people_08:
++chan_setbank 11
++chan_setinstr 35
++chan_setlayer 0, .layer_e64_voice
++chan_end
++
++.sound_e64_people_09:
++chan_setbank 11
++chan_setinstr 36
++chan_setlayer 0, .layer_e64_voice
++chan_end
++
++.sound_e64_people_10:
++chan_setbank 11
++chan_setinstr 37
++chan_setlayer 0, .layer_e64_voice
++chan_end
++
++.sound_e64_people_11:
++chan_setbank 11
++chan_setinstr 38
++chan_setlayer 0, .layer_e64_voice
++chan_end
++
++.sound_e64_people_12:
++chan_setbank 11
++chan_setinstr 39
++chan_setlayer 0, .layer_e64_voice
++chan_end
++
++.sound_e64_people_13:
++chan_setbank 11
++chan_setinstr 40
++chan_setlayer 0, .layer_e64_voice
++chan_end
++
++.sound_e64_people_14:
++chan_setbank 11
++chan_setinstr 41
++chan_setlayer 0, .layer_e64_voice
++chan_end
++
++.sound_e64_people_15:
++chan_setbank 11
++chan_setinstr 42
++chan_setlayer 0, .layer_e64_voice
++chan_end
++
++.sound_e64_people_16:
++chan_setbank 11
++chan_setinstr 43
++chan_setlayer 0, .layer_e64_voice
++chan_end
++
++.sound_e64_people_17:
++chan_setbank 11
++chan_setinstr 44
++chan_setlayer 0, .layer_e64_voice
++chan_end
++
++.sound_e64_people_18:
++chan_setbank 11
++chan_setinstr 45
++chan_setlayer 0, .layer_e64_voice
++chan_end
++
++.sound_e64_people_19:
++chan_setbank 11
++chan_setinstr 46
++chan_setlayer 0, .layer_e64_voice
++chan_end
++
++.sound_e64_people_20:
++chan_setbank 11
++chan_setinstr 47
++chan_setlayer 0, .layer_e64_voice
++chan_end
++
++.sound_e64_people_21:
++chan_setbank 11
++chan_setinstr 48
++chan_setlayer 0, .layer_e64_voice
++chan_end
++
++.sound_e64_people_22:
++chan_setbank 11
++chan_setinstr 49
++chan_setlayer 0, .layer_e64_voice
++chan_end
++
++.sound_e64_people_23:
++chan_setbank 11
++chan_setinstr 50
++chan_setlayer 0, .layer_e64_voice
++chan_end
++
++// the sword fight (e64_sound_duel: the katana, the party's duel; in the temple channels 10-15 are a pool of one-shot
++// voices): one-shots whose note outlasts the sample (the game frees the voice after its length), the scrape held
++.sound_e64_duel_cut_light:
++chan_setbank 11
++chan_setinstr 51
++chan_setlayer 0, .layer_e64_voice
++chan_end
++
++.sound_e64_duel_cut_heavy:
++chan_setbank 11
++chan_setinstr 52
++chan_setlayer 0, .layer_e64_voice
++chan_end
++
++.sound_e64_duel_spin:
++chan_setbank 11
++chan_setinstr 53
++chan_setlayer 0, .layer_e64_voice
++chan_end
++
++.sound_e64_duel_clash:
++chan_setbank 11
++chan_setinstr 54
++chan_setlayer 0, .layer_e64_voice
++chan_end
++
++.sound_e64_duel_parry:
++chan_setbank 11
++chan_setinstr 55
++chan_setlayer 0, .layer_e64_voice
++chan_end
++
++.sound_e64_duel_flesh:
++chan_setbank 11
++chan_setinstr 56
++chan_setlayer 0, .layer_e64_voice
++chan_end
++
++.sound_e64_duel_flesh_heavy:
++chan_setbank 11
++chan_setinstr 57
++chan_setlayer 0, .layer_e64_voice
++chan_end
++
++.sound_e64_duel_gore:
++chan_setbank 11
++chan_setinstr 58
++chan_setlayer 0, .layer_e64_voice
++chan_end
++
++.sound_e64_duel_fall:
++chan_setbank 11
++chan_setinstr 59
++chan_setlayer 0, .layer_e64_voice
++chan_end
++
++.sound_e64_duel_scrape:
++chan_setbank 11
++chan_setinstr 60
++chan_setlayer 0, .layer_e64_hold
++chan_end
++
++.sound_e64_duel_ring:
++chan_setbank 11
++chan_setinstr 61
++chan_setlayer 0, .layer_e64_voice
++chan_end
++
++.sound_e64_duel_cut_light_b:
++chan_setbank 11
++chan_setinstr 62
++chan_setlayer 0, .layer_e64_voice
++chan_end
++
++.sound_e64_duel_cut_heavy_b:
++chan_setbank 11
++chan_setinstr 63
++chan_setlayer 0, .layer_e64_voice
++chan_end
++
++.sound_e64_duel_clash_b:
++chan_setbank 11
++chan_setinstr 64
++chan_setlayer 0, .layer_e64_voice
++chan_end
++
++.sound_e64_duel_flesh_b:
++chan_setbank 11
++chan_setinstr 65
++chan_setlayer 0, .layer_e64_voice
++chan_end
++
++.sound_e64_duel_flesh_heavy_b:
++chan_setbank 11
++chan_setinstr 66
++chan_setlayer 0, .layer_e64_voice
++chan_end
++
++.sound_e64_duel_gore_b:
++chan_setbank 11
++chan_setinstr 67
++chan_setlayer 0, .layer_e64_voice
++chan_end
++
++.sound_e64_duel_crack:
++chan_setbank 11
++chan_setinstr 68
++chan_setlayer 0, .layer_e64_voice
++chan_end
++
++// a body struck by the jet, or thrown by its crash's blast (e64_sound_impact)
++.sound_e64_splat:
++chan_setbank 11
++chan_setinstr 69
++chan_setlayer 0, .layer_e64_splat
++chan_end
++
++.layer_e64_splat:
++layer_note1 39, 62, 127
++layer_end

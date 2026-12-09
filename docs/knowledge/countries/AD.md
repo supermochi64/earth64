@@ -1,7 +1,7 @@
 # Andorra (AD)
 
 Compact page. Mountain valleys of the Pyrenees: see `regions/alpine.md` for generic mountain-village and ski-area props
-(but not the Swiss/Austrian hiking colours). marks general field knowledge that no fetched source spells out.
+(but not the Swiss/Austrian hiking colours). Some details are general field knowledge that no fetched source spells out.
 
 ## 1. Languages and scripts on the street
 

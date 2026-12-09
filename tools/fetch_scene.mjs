@@ -21,7 +21,7 @@ if (!opt.bbox || !opt.out) {
 }
 const [s, w, n, e] = opt.bbox.split(',').map(Number);
 const scale = opt.scale ? (isNaN(Number(opt.scale)) ? opt.scale : Number(opt.scale)) : 'auto';
-const options = { ...(opt['tree-wait'] ? { treeGraceMs: Number(opt['tree-wait']), treeDeadlineMs: Number(opt['tree-wait']) } : {}), scale, targetPixels: Number(opt.pixels || 2048), gridMax: Number(opt.grid || 128), source: opt.source || 'google', cars: !opt['no-cars'], colorCorrect: !opt['no-color'] };
+const options = { ...(opt['tree-wait'] ? { treeGraceMs: Number(opt['tree-wait']), treeDeadlineMs: Number(opt['tree-wait']) } : {}), scale, targetPixels: Number(opt.pixels || 2048), ...(opt['max-tiles'] ? { maxTiles: Number(opt['max-tiles']) } : {}), gridMax: Number(opt.grid || 128), source: opt.source || 'google', cars: !opt['no-cars'], colorCorrect: !opt['no-color'] };
 const platform = nodePlatform({ offline: !!opt.offline });
 const t0 = Date.now();
 const shown = new Map();

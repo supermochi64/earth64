@@ -2,16 +2,25 @@
 // Scene -> ROM from the command line (the same code the browser runs).
 //   node tools/generate.mjs --scene out/scenes/<name> --rom "<Super Mario 64 (USA).z64>" --out out/roms/<name>.z64
 //        [--bps out/roms/<name>.bps | --bps none] [--blob out/roms/<name>.blob] [--preview out/preview/<name>]
-//        [--base-dir DIR (earth64-base.bps + base.json, default web/base)] [--max-surfaces N] [--tex-scale K] [--max-triangles N] [--detail N] [--detail-json '{"buildingFarLod":24}' (level.js detail.* overrides, for experiments)] [--no-fog] [--no-map] [--name TEXT] [--quiet]
+//        [--world [--mpu 0.01] [--region-size 8192]] [--base-dir DIR (earth64-base.bps + base.json, default web/base)] [--max-surfaces N] [--tex-scale K] [--max-triangles N] [--detail N] [--detail-json '{"buildingFarLod":24}' (level.js detail.* overrides, for experiments)] [--no-fog] [--no-map] [--name TEXT] [--character mario|dario|trump|elon (who the select screen starts on)] [--music NAME|SEQ (the level's music: web/js/n64/music.js; default the Earth 64 theme)] [--quiet]
 // Without --rom (or when web/base has no base patch yet) it builds and validates the blob only.
 import fs from 'node:fs';
 import path from 'node:path';
 import { readScene } from './scene_io.mjs';
+import { MUSIC, musicOf } from '../web/js/n64/music.js';
 import { generateRom, buildBlob, validateBlob, loadBase, prepareSigns, preparePropKit, prepareLandmarks, loadLibrary } from '../web/js/n64/index.js';
 
 const args = process.argv.slice(2);
 const opt = (name, def = null) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : def; };
 const flag = (name) => args.includes(name);
+// --music: a song's name or SEQ id; without it the scene's own choice, else the theme
+const musicArg = () => {
+  const v = opt('--music');
+  if (v === null) return scene.music || 0;
+  const m = musicOf(v);
+  if (m === null) { console.error(`unknown --music ${v}; one of: ${MUSIC.map((x) => x.name).join(', ')}`); process.exit(2); }
+  return m;
+};
 const scenePath = opt('--scene');
 if (!scenePath) {
   console.error('usage: node tools/generate.mjs --scene out/scenes/<name> --rom "<SM64 USA ROM>" --out out/roms/<name>.z64');
@@ -23,13 +32,16 @@ const scene = await readScene(scenePath);
 // --drop trees,buildings,water,roads (debugging: leave parts of the scene out)
 for (const part of (opt('--drop') || '').split(',').filter(Boolean)) scene[part] = [];
 if (flag('--no-cars')) scene.carSpots = [];
+// --world: a seamless world at real scale (docs/WORLD_STREAMING.md, blob version 4; areas up to ~1.6 km a side)
+if (flag('--world')) { scene.world = true; scene.metersPerUnit = Number(opt('--mpu', 0.01)); }
+if (flag('--open-border')) scene.openBorder = true; // (the core of a continuous world: tools/cworld.mjs)
 const name = opt('--name') || scene.name || path.basename(scenePath);
 const opts = {
   log, detailLevel: Number(opt('--detail', 0)),
   // --tex-scale K: K times the ground texels (the streaming stress test: far more texture data than RAM)
   ...(opt('--tex-scale') ? { texBudget: Number(opt('--tex-scale')) * 1400 * 2560, maxTiles: Number(opt('--tex-scale')) * 1400 } : {}),
   maxTriangles: opt('--max-triangles') ? Number(opt('--max-triangles')) : undefined,
-  env: { name, fog: !flag('--no-fog'), music: scene.music || 0, ...(opt('--view') ? { viewDistance: Number(opt('--view')) } : {}), ...(opt('--lod-scale') ? { lodScale: Number(opt('--lod-scale')) } : {}), ...(opt('--env-json') ? JSON.parse(opt('--env-json')) : {}) },
+  env: { name, fog: !flag('--no-fog'), ...(opt('--region-size') ? { regionSize: Number(opt('--region-size')) } : {}), music: musicArg(), character: opt('--character', 'mario'), ...(opt('--view') ? { viewDistance: Number(opt('--view')) } : {}), ...(opt('--lod-scale') ? { lodScale: Number(opt('--lod-scale')) } : {}), ...(opt('--env-json') ? JSON.parse(opt('--env-json')) : {}) },
   ...(flag('--pvs') ? { pvs: true } : flag('--no-pvs') ? { pvs: false } : {}),
   ...(flag('--no-far-ground') ? { farGround: false } : opt('--far-ground') ? { farGround: { dist: Number(opt('--far-ground')) } } : {}),
   coins: !flag('--no-coins'), objects: !flag('--no-objects'),
@@ -42,6 +54,7 @@ const opts = {
 };
 const limitsOverride = {};
 if (opt('--max-surfaces')) limitsOverride.maxSurfaces = Number(opt('--max-surfaces'));
+if (opt('--limits-json')) Object.assign(limitsOverride, JSON.parse(opt('--limits-json'))); // (e.g. {"maxRomSize":..,"ramBudget":..})
 
 let lastMsg = '';
 const onProgress = (p) => { const m = typeof p === 'string' ? p : p.message; if (!quiet && m && m !== lastMsg) { lastMsg = m; process.stdout.write(`[${Math.round((p.fraction ?? 0) * 100)}%] ${m}\n`); } };
@@ -70,6 +83,7 @@ if (romPath && haveBase) {
   fs.writeFileSync(out, r.rom);
   const bpsOut = opt('--bps') || out.replace(/\.z64$/i, '') + '.bps';
   if (r.bps) fs.writeFileSync(bpsOut, r.bps);
+  if (opt('--stats-json')) fs.writeFileSync(opt('--stats-json'), JSON.stringify(r.stats, (k, v) => (typeof v === 'function' ? undefined : v)));
   if (opt('--blob')) {
     // the blob is in the ROM at BLOB_ROM
     const base = await loadBase(opts);
@@ -115,6 +129,12 @@ if (opt('--preview')) {
 
 function printStats(s) {
   const keys = ['detailLevel', 'tiles', 'tileFmt', 'texelMeters', 'terrainTol', 'groundTris', 'buildings', 'wallTris', 'roofTris', 'trees', 'treeTris', 'lakes', 'waterBoxes',
-    'triangles', 'vertices', 'chunks', 'textureLoads', 'surfaces', 'collisionVerts', 'cellNodes', 'ramUse', 'objects', 'textureBytes', 'blobBytes', 'imageBytes', 'pages', 'maxPage', 'pagedBytes', 'residentTexBytes', 'spawn', 'metersPerUnit'];
+    'triangles', 'vertices', 'chunks', 'textureLoads', 'surfaces', 'collisionVerts', 'cellNodes', 'ramUse', 'objects', 'textureBytes', 'blobBytes', 'imageBytes', 'pages', 'maxPage', 'pagedBytes', 'residentTexBytes', 'spawn', 'spawnView', 'metersPerUnit'];
   for (const k of keys) if (s[k] !== undefined) console.log(`  ${k.padEnd(15)} ${typeof s[k] === 'number' && !Number.isInteger(s[k]) ? s[k].toFixed(3) : JSON.stringify(s[k])}`);
+  if (s.world) console.log(`  world          ${JSON.stringify(s.world)}`);
+  if (s.pagedTexBytes) console.log(`  pagedTexBytes   ${s.pagedTexBytes}`);
+  if (s.bytesByKind) {
+    const rows = Object.entries(s.bytesByKind).sort((a, b) => (b[1].geom + b[1].tex) - (a[1].geom + a[1].tex));
+    console.log('  bytesByKind     ' + rows.map(([k, e]) => `${k} ${((e.geom + e.tex) / 1048576).toFixed(1)} MB (geom ${(e.geom / 1048576).toFixed(1)})`).join(', '));
+  }
 }

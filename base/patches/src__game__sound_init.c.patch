@@ -1,0 +1,30 @@
+diff --git a/src/game/sound_init.c b/src/game/sound_init.c
+index 1ef5331..355404c 100644
+--- a/src/game/sound_init.c
++++ b/src/game/sound_init.c
+@@ -15,6 +15,7 @@
+ #include "sm64.h"
+ #include "sound_init.h"
+ #include "rumble_init.h"
++#include "earth64/e64_sound.h"
+ 
+ #define MUSIC_NONE 0xFFFF
+ 
+@@ -232,7 +233,8 @@ void set_background_music(u16 a, u16 seqArgs, s16 fadeTimer) {
+             sound_reset(a);
+         }
+ 
+-        if (!gNeverEnteredCastle || seqArgs != SEQ_LEVEL_INSIDE_CASTLE) {
++        // (Earth 64: its level (LEVEL_BOB) may pick the castle's song as its music, castle entered or not)
++        if (!gNeverEnteredCastle || seqArgs != SEQ_LEVEL_INSIDE_CASTLE || gCurrLevelNum == LEVEL_BOB) {
+             play_music(SEQ_PLAYER_LEVEL, seqArgs, fadeTimer);
+             sCurrentMusic = seqArgs;
+         }
+@@ -326,6 +328,7 @@ void play_menu_sounds_extra(s32 a, void *b) {
+  * Called from threads: thread5_game_loop
+  */
+ void audio_game_loop_tick(void) {
++    e64_sound_tick(); // Earth 64: the car's engine and the city's ambience
+     audio_signal_game_loop_tick();
+ }
+ 

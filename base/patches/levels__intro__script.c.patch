@@ -1,16 +1,19 @@
 diff --git a/levels/intro/script.c b/levels/intro/script.c
-index 60fe93f..013e3a7 100644
 --- a/levels/intro/script.c
 +++ b/levels/intro/script.c
-@@ -17,6 +17,7 @@
+@@ -17,33 +17,41 @@
  
  #include "make_const_nonconst.h"
  #include "levels/intro/header.h"
 +#include "earth64/e64.h"
++#include "earth64/e64_chars.h"
  
  const LevelScript level_intro_splash_screen[] = {
++    // Earth 64: the pause menu's CHARACTER comes here: straight to the select screen (src/earth64/e64_chars.c)
++    CALL(/*arg*/ 0, /*func*/ e64_char_boot_check),
++    JUMP_IF(/*op*/ OP_EQ, /*arg*/ 1, e64_char_select_script),
      INIT_LEVEL(),
-@@ -24,26 +25,29 @@ const LevelScript level_intro_splash_screen[] = {
+     FIXED_LOAD(/*loadAddr*/ _goddardSegmentStart, /*romStart*/ _goddardSegmentRomStart, /*romEnd*/ _goddardSegmentRomEnd),
      LOAD_RAW (/*seg*/ 0x13, _behaviorSegmentRomStart, _behaviorSegmentRomEnd),
      LOAD_MIO0(/*seg*/ 0x07, _intro_segment_7SegmentRomStart, _intro_segment_7SegmentRomEnd),
  
@@ -36,7 +39,7 @@ index 60fe93f..013e3a7 100644
      CLEAR_LEVEL(),
      SLEEP(/*frames*/ 2),
 -    EXIT_AND_EXECUTE(/*seg*/ 0x14, _introSegmentRomStart, _introSegmentRomEnd, level_intro_mario_head_regular),
-+    JUMP(e64_start_game), // Earth 64: no Mario head, no file select: file A, straight into the map
++    JUMP(e64_char_select_script), // Earth 64: no Mario head, no file select: who plays, then file A and the map
  };
  
  const LevelScript level_intro_mario_head_regular[] = {
@@ -44,7 +47,7 @@ index 60fe93f..013e3a7 100644
      INIT_LEVEL(),
      BLACKOUT(/*active*/ TRUE),
      FIXED_LOAD(/*loadAddr*/ _goddardSegmentStart, /*romStart*/ _goddardSegmentRomStart, /*romEnd*/ _goddardSegmentRomEnd),
-@@ -69,6 +73,7 @@ const LevelScript level_intro_mario_head_regular[] = {
+@@ -69,6 +77,7 @@
  };
  
  const LevelScript level_intro_mario_head_dizzy[] = {

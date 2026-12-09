@@ -1,7 +1,7 @@
 # Monaco (MC)
 
 Compact page. Monaco reads as a dense, rich slice of the French Riviera: use `FR.md` (Provence-Alpes-Côte d'Azur) for
-everything not listed here. marks general field knowledge that no fetched source spells out.
+everything not listed here. Some details are general field knowledge that no fetched source spells out.
 
 ## 1. Languages and scripts on the street
 

@@ -2,7 +2,7 @@
 
 Shared basics are in `regions/british_isles.md` (Kinneir/Calvert signs, left-hand traffic, Belisha beacons, zebras,
 pillar boxes, yellow rear plates) and `regions/europe_vienna_signs.md`. This page holds what is specific to the UK
-and its four nations. = general field knowledge, not spelled out by a source below.
+and its four nations. Some details are general field knowledge, not spelled out by a source below.
 
 ## 1. Languages and scripts on the street
 

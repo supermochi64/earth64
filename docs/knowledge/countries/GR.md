@@ -2,8 +2,8 @@
 
 Shared basics are in `regions/europe_vienna_signs.md` and `regions/southern_europe.md`. Vocabulary (in Greek
 capitals, as written on shop signs), shop names with transliterations, and street names are in
-`web/js/n64/data/culture/GR.json`. Items marked are field knowledge and were not checked against a
-source, because the web-search budget ran out during this round.
+`web/js/n64/data/culture/GR.json`. Some items are field knowledge and were not checked against a
+source.
 
 ## 1. Languages and scripts on the street
 

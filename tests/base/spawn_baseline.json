@@ -1,0 +1,40 @@
+{
+ "manhattan_midtown": {
+  "drawn": [
+   46,
+   57,
+   39,
+   39
+  ],
+  "counts": {
+   "dir0": {
+    "drawn": 46,
+    "missing": 57,
+    "near": 3,
+    "cacheUsed": 863200,
+    "cacheSize": 866048
+   },
+   "dir1": {
+    "drawn": 57,
+    "missing": 56,
+    "near": 1,
+    "cacheUsed": 850752,
+    "cacheSize": 866048
+   },
+   "dir2": {
+    "drawn": 39,
+    "missing": 35,
+    "near": 1,
+    "cacheUsed": 774816,
+    "cacheSize": 866048
+   },
+   "dir3": {
+    "drawn": 39,
+    "missing": 30,
+    "near": 6,
+    "cacheUsed": 808960,
+    "cacheSize": 866048
+   }
+  }
+ }
+}

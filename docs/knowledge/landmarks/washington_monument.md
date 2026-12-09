@@ -79,6 +79,6 @@ Tier 2 · monument · Washington, D.C., US (North America) · local name: Washin
 
 ## Model notes
 
-- Model: `tools/landmarks/models/washington_monument.mjs` -> `web/assets/landmarks/washington_monument.e64lm` (14 KB); triangles near 735 / mid 340 / far 40, collision 32.
 - tower.mjs obelisk with the two marbles split at 46 m, observation windows, ring of 50 flags (near), plaza with a hole round the base.
 - Sheets: out/look/landmarks/washington_monument_model.png; in game: out/look/landmarks/ingame_dc_washington_monument.jpg (world places dc_washington_monument).
+- Rebuilt (Dec 2026, earth64-dc): the two marbles at 45.7 m, observation windows and warning lights, the 2005 plaza (ring walk, 50 flags from OSM), the screening pavilion. Triangles near 2290 / mid 894 / far 108, 40 KB. Passes the model check clean: the paving is square-to-circle quads (no holed polyFill slivers), the kerb's inner step faced down.

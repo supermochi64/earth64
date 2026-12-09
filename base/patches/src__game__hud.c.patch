@@ -1,21 +1,159 @@
 diff --git a/src/game/hud.c b/src/game/hud.c
-index 2d94dce..c1e11aa 100644
+index 2d94dce..f419120 100644
 --- a/src/game/hud.c
 +++ b/src/game/hud.c
-@@ -9,6 +9,7 @@
+@@ -9,6 +9,11 @@
  #include "print.h"
  #include "ingame_menu.h"
  #include "hud.h"
 +#include "earth64/e64.h"
++#include "earth64/e64_chars.h"
++#include "earth64/e64_hud.h"
++#include "earth64/e64_temple.h"
++#include "earth64/e64_weapons.h"
  #include "segment2.h"
  #include "area.h"
  #include "save_file.h"
-@@ -461,5 +462,8 @@ void render_hud(void) {
+@@ -33,7 +38,7 @@ static s16 sPowerMeterStoredHealth;
+ 
+ static struct PowerMeterHUD sPowerMeterHUD = {
+     POWER_METER_HIDDEN,
+-    140,
++    140, // Earth 64: where the Shoggoth World hack has it (SM64's; the compact HUD keeps the top centre free, e64_hud.c)
+     166,
+     1.0,
+ };
+@@ -82,45 +87,14 @@ void render_hud_small_tex_lut(s32 x, s32 y, u8 *texture) {
+                         0, 0, 4 << 10, 1 << 10);
+ }
+ 
+-/**
+- * Renders power meter health segment texture using a table list.
+- */
+-void render_power_meter_health_segment(s16 numHealthWedges) {
+-    u8 *(*healthLUT)[] = segmented_to_virtual(&power_meter_health_segments_lut);
+-
+-    gDPPipeSync(gDisplayListHead++);
+-    gDPSetTextureImage(gDisplayListHead++, G_IM_FMT_RGBA, G_IM_SIZ_16b, 1,
+-                       (*healthLUT)[numHealthWedges - 1]);
+-    gDPLoadSync(gDisplayListHead++);
+-    gDPLoadBlock(gDisplayListHead++, G_TX_LOADTILE, 0, 0, 32 * 32 - 1, CALC_DXT(32, G_IM_SIZ_16b_BYTES));
+-    gSP1Triangle(gDisplayListHead++, 0, 1, 2, 0);
+-    gSP1Triangle(gDisplayListHead++, 0, 2, 3, 0);
+-}
+-
+ /**
+  * Renders power meter display lists.
+- * That includes the "POWER" base and the colored health segment textures.
++ * Earth 64: the HUD kit's meter (e64_hud.c e64_hud_power, after the Shoggoth World hack's: a gold bezel, the pie, dark
++ * empty wedges, a pin, a red pulse at 1-2), drawn as triangles at the screen's full resolution; the stock textures
++ * are gone from common1 (24 KB of the pool). It registers its box and gE64PowerMeterBottom itself.
+  */
+ void render_dl_power_meter(s16 numHealthWedges) {
+-    Mtx *mtx = alloc_display_list(sizeof(Mtx));
+-
+-    if (mtx == NULL) {
+-        return;
+-    }
+-
+-    guTranslate(mtx, (f32) sPowerMeterHUD.x, (f32) sPowerMeterHUD.y, 0);
+-
+-    gSPMatrix(gDisplayListHead++, VIRTUAL_TO_PHYSICAL(mtx++),
+-              G_MTX_MODELVIEW | G_MTX_MUL | G_MTX_PUSH);
+-    gSPDisplayList(gDisplayListHead++, &dl_power_meter_base);
+-
+-    if (numHealthWedges != 0) {
+-        gSPDisplayList(gDisplayListHead++, &dl_power_meter_health_segments_begin);
+-        render_power_meter_health_segment(numHealthWedges);
+-        gSPDisplayList(gDisplayListHead++, &dl_power_meter_health_segments_end);
+-    }
+-
+-    gSPPopMatrix(gDisplayListHead++, G_MTX_MODELVIEW);
++    e64_hud_power(sPowerMeterHUD.x, SCREEN_HEIGHT - sPowerMeterHUD.y, numHealthWedges);
+ }
+ 
+ /**
+@@ -186,7 +160,7 @@ void handle_power_meter_actions(s16 numHealthWedges) {
+     if (numHealthWedges < 8 && sPowerMeterStoredHealth == 8
+         && sPowerMeterHUD.animation == POWER_METER_HIDDEN) {
+         sPowerMeterHUD.animation = POWER_METER_EMPHASIZED;
+-        sPowerMeterHUD.y = 166;
++        sPowerMeterHUD.y = e64_hud_driving() ? 200 : 166; // (Earth 64: in the car or the plane straight to its place, no drop over the instruments)
+     }
+ 
+     // Show power meter if health is full, has 8
+@@ -207,7 +181,7 @@ void handle_power_meter_actions(s16 numHealthWedges) {
+         if (sPowerMeterHUD.animation == POWER_METER_HIDDEN
+             || sPowerMeterHUD.animation == POWER_METER_EMPHASIZED) {
+             sPowerMeterHUD.animation = POWER_METER_DEEMPHASIZING;
+-            sPowerMeterHUD.y = 166;
++            sPowerMeterHUD.y = e64_hud_driving() ? 200 : 166; // (Earth 64: in the car or the plane straight to its place, no drop over the instruments)
+         }
+         sPowerMeterVisibleTimer = 0;
+     }
+@@ -382,7 +356,9 @@ void render_hud_camera_status(void) {
+ 
+     switch (sCameraHUDStatus & CAM_STATUS_MODE_GROUP) {
+         case CAM_STATUS_MARIO:
+-            render_hud_tex_lut(x + 16, y, (*cameraLUT)[GLYPH_CAM_MARIO_HEAD]);
++            // (Earth 64: the head of who plays, e64_chars.c)
++            render_hud_tex_lut(x + 16, y, e64_char_icon(TRUE) != NULL ? (u8 *) e64_char_icon(TRUE)
++                                                                      : (*cameraLUT)[GLYPH_CAM_MARIO_HEAD]);
+             break;
+         case CAM_STATUS_LAKITU:
+             render_hud_tex_lut(x + 16, y, (*cameraLUT)[GLYPH_CAM_LAKITU_HEAD]);
+@@ -437,29 +413,45 @@ void render_hud(void) {
+             render_hud_cannon_reticle();
+         }
+ 
+-        if (hudDisplayFlags & HUD_DISPLAY_FLAG_LIVES) {
+-            render_hud_mario_lives();
+-        }
++        if (!e64_hud_counters(hudDisplayFlags)) { // Earth 64: the counters in its HUD kit's style
++            if (hudDisplayFlags & HUD_DISPLAY_FLAG_LIVES) {
++                render_hud_mario_lives();
++            }
+ 
+-        if (hudDisplayFlags & HUD_DISPLAY_FLAG_COIN_COUNT) {
+-            render_hud_coins();
+-        }
++            if (hudDisplayFlags & HUD_DISPLAY_FLAG_COIN_COUNT) {
++                render_hud_coins();
++            }
+ 
+-        if (hudDisplayFlags & HUD_DISPLAY_FLAG_STAR_COUNT) {
+-            render_hud_stars();
++            if (hudDisplayFlags & HUD_DISPLAY_FLAG_STAR_COUNT) {
++                render_hud_stars();
++            }
+         }
+ 
+         if (hudDisplayFlags & HUD_DISPLAY_FLAG_KEYS) {
+             render_hud_keys();
+         }
+ 
++        gE64PowerMeterBottom = 0;
+         if (hudDisplayFlags & HUD_DISPLAY_FLAG_CAMERA_AND_POWER) {
+             render_hud_power_meter();
+-            render_hud_camera_status();
++            // (Earth 64: no camera icon (Lakitu / the head + arrows): kept off the HUD; the camera modes still work)
+         }
+ 
          if (hudDisplayFlags & HUD_DISPLAY_FLAG_TIMER) {
              render_hud_timer();
-         }
++            hud_box_add(HB_TIMER, GFX_DIMENSIONS_RECT_FROM_RIGHT_EDGE(150), SCREEN_HEIGHT - 185 - 16,
++                        GFX_DIMENSIONS_RECT_FROM_RIGHT_EDGE(150) + 130, SCREEN_HEIGHT - 185 + 2);
++        }
 +
 +        e64_car_hud(); // Earth 64
++        e64_weapons_hud(); // Earth 64: the weapon box under the stars, the crosshair
 +        e64_map_hud(); // Earth 64: the radar
++    }
++    if (e64_temple_active()) {
++        // Earth 64: the temple's boss bar, letterbox and text boxes (also while the counters are hidden)
++        if (hudDisplayFlags == HUD_DISPLAY_NONE) {
++            create_dl_ortho_matrix();
+         }
++        e64_temple_hud();
      }
  }

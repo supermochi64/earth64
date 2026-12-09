@@ -1,5 +1,5 @@
 diff --git a/Makefile b/Makefile
-index b267233..7f2faf6 100644
+index b267233..e51314d 100644
 --- a/Makefile
 +++ b/Makefile
 @@ -136,6 +136,9 @@ endif
@@ -12,16 +12,20 @@ index b267233..7f2faf6 100644
  $(eval $(call validate-option,COMPARE,0 1))
  
  TARGET_STRING := sm64.$(VERSION).$(GRUCODE)
-@@ -233,7 +236,7 @@ ACTOR_DIR      := actors
+@@ -233,8 +236,11 @@ ACTOR_DIR      := actors
  LEVEL_DIRS     := $(patsubst levels/%,%,$(dir $(wildcard levels/*/header.h)))
  
  # Directories containing source files
 -SRC_DIRS := src src/engine src/game src/audio src/menu src/buffers actors levels bin data assets asm lib sound
 +SRC_DIRS := src src/engine src/game src/audio src/menu src/buffers src/earth64 actors levels bin data assets asm lib sound
  BIN_DIRS := bin bin/$(VERSION)
++# Earth 64: the island door's code runs wherever the pool put its segment (linked at 0x0C000000): it calls into the
++# game by address (src/earth64/e64door_code.c)
++$(BUILD_DIR)/src/earth64/e64door_code.o: CFLAGS += -mlong-calls
  
  ifeq ($(VERSION),cn)
-@@ -577,14 +580,15 @@ $(BUILD_DIR)/%.ci4: %.ci4.png
+   LIBGCC_SRC_DIRS += lib/src/libgcc
+@@ -577,14 +583,15 @@ $(BUILD_DIR)/%.ci4: %.ci4.png
  
  # Link segment file to resolve external labels
  # TODO: ideally this would be `-Trodata-segment=0x07000000` but that doesn't set the address

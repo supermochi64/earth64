@@ -1,7 +1,7 @@
 # Switzerland (CH)
 
 Shared European basics are in `regions/europe_vienna_signs.md`; Alpine villages, hiking signs, postbus and ski areas are
-in `regions/alpine.md`. This page holds only what is Swiss. marks general field knowledge that no fetched
+in `regions/alpine.md`. This page holds only what is Swiss. Some details are general field knowledge that no fetched
 source spells out.
 
 ## 1. Languages and scripts on the street

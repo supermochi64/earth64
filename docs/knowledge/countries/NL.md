@@ -2,7 +2,7 @@
 
 Shared European basics are in `regions/europe_vienna_signs.md`; brick, canals, bikes, plates and traffic-light poles
 shared with Belgium and Luxembourg are in `regions/benelux.md`. This page holds only what is Dutch.
- marks general field knowledge that no fetched source spells out.
+Some details are general field knowledge that no fetched source spells out.
 
 ## 1. Languages and scripts on the street
 

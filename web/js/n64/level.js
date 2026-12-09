@@ -15,10 +15,13 @@ import { makeVegetation } from './vegetation.js';
 import { waterTexture, waterColor, buildWater, bedShade } from './water.js';
 import { placeProps, buildProp } from './props.js';
 import { placeStreet, buildStreet } from './street.js';
+import { buildLife, checkLife } from './life.js';
 import { planPropKit, buildPropKit, lintPropKit, propKitTextures, kerbPaintOf } from './propkit.js';
 import { makeCarModels } from './cars.js';
+import { placePlanes } from './planes.js';
 import { withIsland } from './island.js';
 import { buildForest } from './forest.js';
+import { pickSpawn, corridorDistance } from './spawnview.js';
 import { buildHedges } from './hedges.js';
 import { buildWallPlants } from './wallplants.js';
 import { placeDressing, buildDressing, dressingTextures } from './dressing.js';
@@ -32,7 +35,7 @@ import { planViews, LM_VIEW_MIN_COVER } from './lmcams.js';
 
 const groundCache = new WeakMap();
 
-export const OBJ = { CAR: 1, COIN: 2, RED_COIN: 3, STAR: 4, BLUE_COIN: 5, ONE_UP: 6, RED_COIN_STAR: 7 };
+export const OBJ = { CAR: 1, COIN: 2, RED_COIN: 3, STAR: 4, BLUE_COIN: 5, ONE_UP: 6, RED_COIN_STAR: 7, TEMPLE_DOOR: 8 };
 
 // detail settings. Two knobs: terrain (ground tolerance) and buildings (footprint simplification,
 // smallest kept, how many); 0 = best. generateRom steps the bigger contributor up until the limits fit.
@@ -75,33 +78,17 @@ export function compileLevel(scene, { detail = detailFor(0), texBudget = 2.5e6, 
     G = groundCache.get(scene);
     if (!G) {
       const photoM = scene.sizeMeters.w / scene.ground.image.width;
-      G = composeGround(scene, { light, res: Math.max(0.12, Math.min(0.2, photoM)), texel: 0.25, log, lib: library, maxTrees: detail.maxGroundTrees ?? 320, extraWater: P.channels || [], streams: P.streamsM || [] });
+      // (a big continuous-world core -- Washington's 4.3 x 2.3 km -- at 0.2 m would be 250 M samples a channel: the
+      // composition's grid is held to ~40 M samples; the ROM's ground texels end up coarser than that anyway)
+      const capRes = Math.sqrt((scene.sizeMeters.w * scene.sizeMeters.h) / 40e6);
+      const res = Math.max(Math.max(0.12, Math.min(0.2, photoM)), capRes);
+      G = composeGround(scene, { light, res, texel: Math.max(0.25, res),  log, lib: library, maxTrees: detail.maxGroundTrees ?? 320, extraWater: P.channels || [], streams: P.streamsM || [] });
       groundCache.set(scene, G);
     }
   }
   // quays: town ground right by the water is lifted to the street level behind it (no paved slopes
   // into canals; quays.js puts a wall at the edge)
   if (G && P.lakes.length && !detail.noQuays) liftQuays(P, G, log);
-  const fmt = TILE_FMT[detail.tileFmt] || TILE_FMT.ci8;
-  // ground tile grid: texel spacing from the texture budget, never finer than the photo
-  const photoTexel = Math.max(P.W / P.img.width, P.H / P.img.height);
-  const maxTiles = Math.max(16, Math.floor(texBudget / fmt.bytes));
-  let tex = Math.max(photoTexel * (detail.photoFloor ?? 0.85), Math.sqrt((P.W * P.H) / (maxTiles * (fmt.w - 1) * (fmt.h - 1))));
-  let nx, nz;
-  for (;;) {
-    nx = Math.max(1, Math.ceil(P.W / ((fmt.w - 1) * tex)));
-    nz = Math.max(1, Math.ceil(P.H / ((fmt.h - 1) * tex)));
-    if (nx * nz <= maxTiles) break;
-    tex *= 1.03;
-  }
-  // the collision mesh lives on coarser tiles (K x K display tiles each): finer textures must not split
-  // the collision (the surface pool); the display tiles get the same triangles clipped to them
-  const K = Math.max(1, Math.round((detail.meshTileUnits ?? 1600) / Math.max(P.W / nx, P.H / nz)));
-  nx = Math.ceil(nx / K) * K; nz = Math.ceil(nz / K) * K;
-  const tiling = makeTiles(P.W, P.H, nx, nz);
-  const meshTiles = makeTiles(P.W, P.H, nx / K, nz / K);
-  log(`ground: ${nx} x ${nz} tiles of ${fmt.w}x${fmt.h} ${detail.tileFmt}, ${tex.toFixed(1)} units (${(tex * P.mpu).toFixed(2)} m) per texel`);
-
   progress('buildings', 0);
   const blds = prepareBuildings(scene, P, { simplifyM: detail.buildingSimplifyM, minAreaM2: detail.minBuildingM2, maxCount: detail.maxBuildings, lib });
   // a raster of what the buildings cover (the ground there is hidden)
@@ -120,6 +107,48 @@ export function compileLevel(scene, { detail = detailFor(0), texBudget = 2.5e6, 
     const i = Math.floor((x + P.W / 2) / OCC), j = Math.floor((z + P.H / 2) / OCC);
     return i >= 0 && j >= 0 && i < ocx && j < ocz && occ[j * ocx + i] === 1;
   };
+
+  const fmt = TILE_FMT[detail.tileFmt] || TILE_FMT.ci8;
+  // ground tile grid: texel spacing from the texture budget, never finer than the photo
+  const photoTexel = Math.max(P.W / P.img.width, P.H / P.img.height);
+  const maxTiles = Math.max(16, Math.floor(texBudget / fmt.bytes));
+  // (only tiles that are not wholly under buildings get a texture: the budget counts those, so a dense city's
+  // ground is sharper for the same bytes -- Manhattan hides ~40 % of its tiles)
+  const occSum = new Int32Array((ocx + 1) * (ocz + 1)); // (summed-area table of the hidden raster)
+  for (let j = 0; j < ocz; j++) for (let i = 0, row = 0; i < ocx; i++) { row += occ[j * ocx + i]; occSum[(j + 1) * (ocx + 1) + i + 1] = occSum[j * (ocx + 1) + i + 1] + row; }
+  const visibleTiles = (nx, nz) => {
+    let n = 0;
+    const cell = (v, S) => Math.floor((v + S / 2) / OCC);
+    for (let j = 0; j < nz; j++) {
+      const z0 = -P.H / 2 + (j * P.H) / nz, z1 = -P.H / 2 + ((j + 1) * P.H) / nz;
+      const b0 = Math.max(0, cell(z0, P.H)), b1 = Math.min(ocz - 1, cell(z1 - 1e-3, P.H));
+      for (let i = 0; i < nx; i++) {
+        const x0 = -P.W / 2 + (i * P.W) / nx, x1 = -P.W / 2 + ((i + 1) * P.W) / nx;
+        const a0 = Math.max(0, cell(x0, P.W)), a1 = Math.min(ocx - 1, cell(x1 - 1e-3, P.W));
+        const all = (a1 - a0 + 1) * (b1 - b0 + 1);
+        const hid = occSum[(b1 + 1) * (ocx + 1) + a1 + 1] - occSum[b0 * (ocx + 1) + a1 + 1] - occSum[(b1 + 1) * (ocx + 1) + a0] + occSum[b0 * (ocx + 1) + a0];
+        if (hid < all) n++;
+      }
+    }
+    return n;
+  };
+  const openShare = Math.max(0.2, 1 - occSum[ocz * (ocx + 1) + ocx] / (ocx * ocz));
+  let tex = Math.max(photoTexel * (detail.photoFloor ?? 0.85), Math.sqrt((P.W * P.H * openShare) / (maxTiles * (fmt.w - 1) * (fmt.h - 1))));
+  let nx, nz, shown;
+  for (;;) {
+    nx = Math.max(1, Math.ceil(P.W / ((fmt.w - 1) * tex)));
+    nz = Math.max(1, Math.ceil(P.H / ((fmt.h - 1) * tex)));
+    shown = visibleTiles(nx, nz);
+    if (shown <= maxTiles) break;
+    tex *= 1.03;
+  }
+  // the collision mesh lives on coarser tiles (K x K display tiles each): finer textures must not split
+  // the collision (the surface pool); the display tiles get the same triangles clipped to them
+  const K = Math.max(1, Math.round((detail.meshTileUnits ?? 1600) / Math.max(P.W / nx, P.H / nz)));
+  nx = Math.ceil(nx / K) * K; nz = Math.ceil(nz / K) * K;
+  const tiling = makeTiles(P.W, P.H, nx, nz);
+  const meshTiles = makeTiles(P.W, P.H, nx / K, nz / K);
+  log(`ground: ${nx} x ${nz} tiles of ${fmt.w}x${fmt.h} ${detail.tileFmt} (${shown} not under buildings), ${tex.toFixed(1)} units (${(tex * P.mpu).toFixed(2)} m) per texel`);
 
   progress('terrain', 0);
   // never finer than the elevation grid; tolerance raised until the ground fits its triangle budget
@@ -266,7 +295,7 @@ export function compileLevel(scene, { detail = detailFor(0), texBudget = 2.5e6, 
   // vertex light from the slope around the vertex (shared vertices get the same colour, so they weld)
   const lightCache = new Map();
   const vLight = (x, z) => {
-    const k = x * 65536 + z;
+    const k = x * 1048576 + z; // (x * 65536 + z collided past +-32768 units: patches of another place's light, A-004)
     let l = lightCache.get(k);
     if (l === undefined) {
       const d = 60, hx = P.height(x + d, z) - P.height(x - d, z), hz = P.height(x, z + d) - P.height(x, z - d);
@@ -304,28 +333,46 @@ export function compileLevel(scene, { detail = detailFor(0), texBudget = 2.5e6, 
   const hiLod = detail.hiLod ?? 8;
   let hiTiles = 0, hiTris = 0, hiBytes = 0;
   if (hiMode !== 'off') {
-    const hiFmt = detail.hiFmt || 'ci4';
-    const HW = hiFmt === 'ci8' ? 48 : 64, HH = hiFmt === 'ci8' ? 32 : (detail.hiRows ?? 32); // (64x32 CI4: 1 KB per sub-tile; streams in time at car speed)
-    // tiles worth the near texture: some paving / grass / tracks in them (the photo, roofs and water beds
-    // keep the coarse tile, drawn in the near chunk too)
+    // (CI8 48x32 with its own 256 colours by default: 64x32 CI4 had 16, too few where a sub-tile holds a road, sand
+    // and scrub -- neighbouring sub-tiles quantised the same ground differently and met at a visible line, A-004;
+    // 'ci4' (dithered) halves the bytes)
+    // which tiles get the near texture. Every tile with land in sight: a near tile next to a coarse one showed as a
+    // hard line in the ground (twice the texel, the material's pattern on one side only, a road that "ended" there:
+    // A-004). Tiles of open water only keep the coarse texture (their bed is seen through the water, dimmed), unless
+    // detail.hiWater. Over the budget (huge areas) the tiles most worth it come first: some paving / grass / tracks in
+    // them (pure carriageway only with detail.hiAsphalt), as before.
     const WORTH = new Set([...(detail.hiAsphalt ? ['ASPHALT', 'MANHOLE'] : []), 'MARK', 'MARK_Y', 'SIDEWALK', 'PLAZA', 'COBBLE', 'KERB', 'QUAY', 'GRASS', 'LAWN', 'GRAVEL', 'DIRT', 'SAND', 'RAIL', 'SOIL', 'ROCK', 'SCREE', 'SNOW', 'FIELD', 'SCRUB', 'DRYGRASS', 'WETLAND', 'FOREST', 'BEACH', 'TACTILE'].map((k) => MATS[k]));
-    const worth = (t) => {
-      let n = 0, m = 0;
+    const classify = (t) => {
+      let n = 0, m = 0, land = 0;
       for (let b = 0; b < 6; b++) for (let a = 0; a < 8; a++) {
         const x = t.x0 + ((a + 0.5) / 8) * (t.x1 - t.x0), z = t.z0 + ((b + 0.5) / 6) * (t.z1 - t.z0);
         if (hidden(x, z)) continue;
-        n++; if (WORTH.has(G.materialAt(x * P.mpu, z * P.mpu))) m++;
+        const mm = G.materialAt(x * P.mpu, z * P.mpu);
+        n++; if (WORTH.has(mm)) m++; if (mm !== MATS.WATER) land++;
       }
-      return n > 0 && m >= Math.max(1, n * (detail.hiWorth ?? 0.12));
+      return { t, n, worth: n > 0 ? m / n : 0, land };
     };
-    const hiList = tiling.tiles.filter((t) => t.tris.length && worth(t));
+    const cands = tiling.tiles.filter((t) => t.tris.length).map(classify).filter((c) => c.n > 0);
+    const oldRule = (c) => c.worth * c.n >= Math.max(1, c.n * (detail.hiWorth ?? 0.12));
+    const hiBudget = detail.hiBytes ?? 30e6;
+    let picked = detail.hiAll === false ? cands.filter(oldRule) : cands.filter((c) => c.land > 0 || detail.hiWater);
+    // (bytes per coarse tile at F x F, palettes included: CI8 48x32 2048 B a sub-tile, CI4 64x32 1056 B)
+    const subBytes = (fmt) => (fmt === 'ci8' ? 48 * 32 + 512 : 64 * (detail.hiRows ?? 32) * 0.5 + 32);
+    // over the budget in CI8 (a continuous world's capped core, a huge area): every land tile in CI4 rather than
+    // some tiles dropped -- a near tile next to a coarse one is the worse line
+    const hiFmt = detail.hiFmt || (picked.length * 4 * subBytes('ci8') > hiBudget ? 'ci4' : 'ci8');
+    const HW = hiFmt === 'ci8' ? 48 : 64, HH = hiFmt === 'ci8' ? 32 : (detail.hiRows ?? 32); // (64x32 CI4: 1 KB per sub-tile; streams in time at car speed)
+    const tileBytes = (F2) => F2 * F2 * subBytes(hiFmt);
+    if (picked.length * tileBytes(2) > hiBudget) {
+      // (more than the budget holds even at F = 2: the tiles most worth it, the old rule's first)
+      picked = picked.sort((a, b) => (oldRule(b) - oldRule(a)) || (b.worth - a.worth)).slice(0, Math.floor(hiBudget / tileBytes(2)));
+    }
+    const hiList = picked.map((c) => c.t);
     // texel: as fine as asked, within the texture budget (the ROM holds 64 MB)
     // (texel along z = the tile's 31 texel rows / (F * (HH - 1)) coarse texels); at most hiTileBytes of near
     // texture per coarse tile and hiBytes in all: the near pages must stream in time at car speed
     // (tests/n64/emu/stream_stress.sh)
-    const tileBytes = (F2) => F2 * F2 * HW * HH * (hiFmt === 'ci4' ? 0.5 : 1);
     let F = Math.max(2, Math.round((texM * 31) / ((HH - 1) * (detail.hiTexelM ?? 0.06))));
-    const hiBudget = detail.hiBytes ?? 30e6;
     while (F > 2 && (hiList.length * tileBytes(F) > hiBudget || tileBytes(F) > (detail.hiTileBytes ?? 6200))) F--;
     const hiSet = new Set(hiList);
     for (const t of tiling.tiles) {
@@ -359,7 +406,7 @@ export function compileLevel(scene, { detail = detailFor(0), texBudget = 2.5e6, 
       subs.forEach((sb) => {
         const { texels } = groundTileTexels(G, HW, HH, sb.x0 * P.mpu, sb.z0 * P.mpu, (sb.x1 - sb.x0) * P.mpu / (HW - 1), (sb.z1 - sb.z0) * P.mpu / (HH - 1), { ss: 1 });
         const label = `ht_${t.i}_${t.j}_${sb.a}_${sb.b}`;
-        const pk = hiFmt === 'ci8' ? packTexels(texels, HW, HH, 'ci8') : packTexels(texels, HW, HH, 'ci4');
+        const pk = hiFmt === 'ci8' ? packTexels(texels, HW, HH, 'ci8') : packTexels(texels, HW, HH, 'ci4', { dither: detail.hiDither !== false });
         textures.set(label, pk);
         hiBytes += pk.bytes.length + pk.palette.length; hiTiles++;
         const mk = mat(`hi_${t.i}_${t.j}_${sb.a}_${sb.b}`, { tex: label, layer: LAYER.OPAQUE, combine: 'TEX_SHADE', cms: 2, cmt: 2, cull: true });
@@ -1006,7 +1053,9 @@ export function compileLevel(scene, { detail = detailFor(0), texBudget = 2.5e6, 
   let maxTop = -Infinity;
   for (const b of blds) maxTop = Math.max(maxTop, b.ridge);
   const borderSegs = [[[-hx, -hz], [hx, -hz]], [[hx, -hz], [hx, hz]], [[hx, hz], [-hx, hz]], [[-hx, hz], [-hx, -hz]]];
-  for (const [p, q] of borderSegs) {
+  // (scene.openBorder: the core of a continuous world, docs/CONTINUOUS_WORLD.md: the world goes on past the rectangle,
+  //  so no border walls, no skirt)
+  for (const [p, q] of scene.openBorder ? [] : borderSegs) {
     const len = Math.hypot(q[0] - p[0], q[1] - p[1]);
     const n = Math.ceil(len / 1000);
     const inward = [-(p[0] + q[0]) / 2, 0, -(p[1] + q[1]) / 2];
@@ -1026,7 +1075,7 @@ export function compileLevel(scene, { detail = detailFor(0), texBudget = 2.5e6, 
     }
   }
   // the edge of the world drawn as a skirt going down (so the ground has no paper-thin rim)
-  for (const [p, q] of borderSegs) {
+  for (const [p, q] of scene.openBorder ? [] : borderSegs) {
     const len = Math.hypot(q[0] - p[0], q[1] - p[1]);
     const n = Math.ceil(len / 600);
     const outward = [(p[0] + q[0]) / 2, 0, (p[1] + q[1]) / 2];
@@ -1057,7 +1106,21 @@ export function compileLevel(scene, { detail = detailFor(0), texBudget = 2.5e6, 
     }
     return Math.round(P.height(x, z));
   };
-  const deckAt = (x, z) => { for (const d of decks) if (pointInPolygon(x, z, d.poly)) return d.plane(x, z); return null; };
+  // (decks in a coarse grid by their bounds: the planes' run search asks the ground ~10^8 times in a big core)
+  const DG = 4096, deckGrid = new Map();
+  for (const d of decks) {
+    let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
+    for (const [x, z] of d.poly) x0 = Math.min(x0, x), z0 = Math.min(z0, z), x1 = Math.max(x1, x), z1 = Math.max(z1, z);
+    d.bb = [x0, z0, x1, z1];
+    for (let i = Math.floor(x0 / DG); i <= Math.floor(x1 / DG); i++) for (let j = Math.floor(z0 / DG); j <= Math.floor(z1 / DG); j++) {
+      const k = i * 65536 + j; if (!deckGrid.has(k)) deckGrid.set(k, []); deckGrid.get(k).push(d);
+    }
+  }
+  const deckAt = (x, z) => {
+    const L = deckGrid.get(Math.floor(x / DG) * 65536 + Math.floor(z / DG));
+    if (L) for (const d of L) if (x >= d.bb[0] && x <= d.bb[2] && z >= d.bb[1] && z <= d.bb[3] && pointInPolygon(x, z, d.poly)) return d.plane(x, z);
+    return null;
+  };
   const groundY = (x, z) => { const d = deckAt(x, z); const g = terrainY(x, z); return d !== null && d > g ? d : g; };
   const freeSpot = (x, z) => {
     // nearest spot not in a building / lake, spiralling out
@@ -1071,13 +1134,28 @@ export function compileLevel(scene, { detail = detailFor(0), texBudget = 2.5e6, 
     return [x, z];
   };
   const sp = scene.spawn || { x: 0, z: 0, yaw: 0 };
-  const [spx, spz] = freeSpot(sp.x * P.U, sp.z * P.U);
-  const spawn = { x: Math.round(spx), z: Math.round(spz), y: groundY(spx, spz), yaw: yawUnits(sp.yaw || 0) };
+  const [spx0, spz0] = freeSpot(sp.x * P.U, sp.z * P.U);
+  // the first view must be clear (spawnview.js, bug A-003): no tree crown, bush, prop or wall between Mario and the
+  // camera's resting point behind him -- else the yaw turns or the spawn moves to the nearest clear spot
+  const okSpot = (px, pz) => Math.abs(px) <= hx - 200 && Math.abs(pz) <= hz - 200 && !inAnyBuilding(px, pz, 120) && (deckAt(px, pz) !== null || !P.lakes.some((L) => L.mask(px, pz)));
+  // (the parked cars are objects, not chunks: placed first, they count as blockers too -- 250 units round, 170 high)
+  const carObjs = (cars ? scene.carSpots || [] : []).slice(0, 6).map((c) => { const [x, z] = freeSpot(c.x * P.U, c.z * P.U); return { x, z, y: groundY(x, z), yaw: yawUnits(c.yaw || 0) }; });
+  const sv = pickSpawn({ chunks, x: spx0, z: spz0, yaw: yawUnits(sp.yaw || 0), groundY, okSpot, extras: carObjs.map((c, i) => ({ x: c.x, z: c.z, r: 250, y0: c.y, y1: c.y + 170, label: `car${i}` })) });
+  const spx = sv.x, spz = sv.z;
+  const spawn = { x: Math.round(spx), z: Math.round(spz), y: groundY(spx, spz), yaw: sv.yaw };
+  const spawnView = { ok: sv.ok, moved: sv.moved, turn: sv.turn, blockers: sv.blockers.map((b) => b.chunk).slice(0, 6), tested: sv.tested };
+  if (sv.blockers.length || !sv.ok) log(`spawn view: ${sv.blockers.length ? `blocked by ${sv.blockers.map((b) => b.chunk).slice(0, 6).join(', ')}` : 'clear'} -> ${sv.ok ? `clear after ${sv.moved ? `a move of ${sv.moved} units and ` : ''}a turn of ${sv.turn} degrees` : 'NO clear spot found'} (${sv.tested} tried, ${sv.triangles} triangles near)`);
 
-  for (const c of (cars ? scene.carSpots || [] : []).slice(0, 6)) {
-    const [x, z] = freeSpot(c.x * P.U, c.z * P.U);
-    objects.push({ type: OBJ.CAR, x, y: groundY(x, z), z, yaw: yawUnits(c.yaw || 0), param: objects.length % 4 });
-  }
+  for (const c of carObjs) objects.push({ type: OBJ.CAR, x: c.x, y: c.y, z: c.z, yaw: c.yaw, param: objects.length % 4 });
+  // the planes' spots (planes.js; e64_plane.c): airfields, open ground, wide roads, else near the spawn
+  const planes = detail.noPlanes ? [] : placePlanes({ scene, U: P.U, W: P.W, H: P.H, mpu: P.mpu, groundY, blds, lakes: P.lakes, spawn,
+    trees: builtTrees.map((t) => ({ x: t.x * P.U, z: t.z * P.U, radius: Math.max(200, t.rU || 0, (t.hU || 0) * 0.45) })),
+    solid: lmSolids.length > 0 ? (x, z) => inLandmark(x, z, 0) : null, landmarks: lmOut, log,
+    // (everything else the jet can hit: props, hedges, rocks, car models, railings, trunks, bridges -- bug A-013)
+    obstacles: collision.filter((c) => c.kind !== 'ground' && c.kind !== 'border').map((c) => c.tri),
+    solids: carObjs.map((c) => ({ x: c.x, z: c.z, r: 260, top: c.y + 180 })), // (the drivable cars are objects)
+    waterBoxes, // (the game's water is its boxes: a box can reach past the lake's outline, over a quay or a road's end)
+    keepClear: (x, z) => corridorDistance(spawn, x, z) > 750 }); // (a parked jet's wing is ~600 units from its spot: not in the first view)
   // which roofs Mario can reach: a jump of <= STEP from the ground next to it, or from a roof next to it
   // (bounding boxes <= GAP apart), chained
   const STEP = 450, GAP = 260;
@@ -1160,8 +1238,30 @@ export function compileLevel(scene, { detail = detailFor(0), texBudget = 2.5e6, 
   if (court) { const h = court.holes[0]; const c = h.reduce((a, p) => [a[0] + p[0] / h.length, a[1] + p[1] / h.length], [0, 0]); ones.push({ x: c[0], z: c[1], y: groundY(c[0], c[1]) + 60 }); }
   for (const L of P.lakes.slice(0, 1)) { const c = lakeCentre(L); ones.push({ x: c[0] + 150, z: c[1], y: groundY(c[0] + 150, c[1]) + 60 }); }
   for (const o of ones.slice(0, 3)) objects.push({ type: OBJ.ONE_UP, x: o.x, y: o.y, z: o.z, yaw: 0, param: 0 });
+  // the Little St. James temple's door (the base's e64_temple.c: it opens on the temple easter egg): the landmark's
+  // 'door' spot (the threshold's middle on the facade) and 'door_out' (a metre out: the way it faces); param = units
+  // per metre (the leaves' scale)
+  for (const l of lmOut) {
+    const d = l.spots.find((s) => s.kind === 'door'), o = l.spots.find((s) => s.kind === 'door_out');
+    // (a seamless world's objects are stored relative to their region: any position; a plain level's in s16)
+    if (!d || !o || (!scene.world && (Math.abs(d.p[0]) > 32000 || Math.abs(d.p[2]) > 32000))) continue;
+    const yaw = Math.round((Math.atan2(o.p[0] - d.p[0], o.p[2] - d.p[2]) * 32768) / Math.PI);
+    objects.push({ type: OBJ.TEMPLE_DOOR, x: d.p[0], y: d.p[1], z: d.p[2], yaw: ((yaw + 32768) & 0xffff) - 32768, param: Math.round(P.U) });
+    log(`temple door: ${l.id} at ${d.p.join(' ')}, yaw ${yaw}`);
+  }
 
-  if (!coins) for (let i = objects.length - 1; i >= 0; i--) if (objects[i].type !== OBJ.CAR) objects.splice(i, 1);
+  // ---- street life (life.js; the base's e64_life.c): where people walk, cars drive, pigeons and gulls are
+  let life = null;
+  if (!detail.noLife) {
+    try {
+      life = buildLife({ G, P, scene, groundY, collision, inLake: (x, z) => P.lakes.some((L) => L.mask(x, z)), inBuilding: (x, z) => inAnyBuilding(x, z, 0), border: [hx, hz],
+        benches: lampSpots.filter((sp) => sp.type === 'bench'), log, cars: cars && !detail.noTraffic });
+      const lc = checkLife(life, { scene, U: P.U, groundY, collision, inBuilding: (x, z) => inAnyBuilding(x, z, 0) });
+      life.stats.check = lc.problems.length + (lc.problems.more || 0);
+      for (const p of lc.problems) log(`warning: life check: ${p}`);
+    } catch (e) { log(`warning: life: ${e.message}`); life = null; }
+  }
+  if (!coins) for (let i = objects.length - 1; i >= 0; i--) if (objects[i].type !== OBJ.CAR && objects[i].type !== OBJ.TEMPLE_DOOR) objects.splice(i, 1);
   if (!wantObjects) objects.length = 0;
   if (objectTypes) for (let i = objects.length - 1; i >= 0; i--) if (!objectTypes.includes(objects[i].type)) objects.splice(i, 1);
   // ---- the sky (SM64's skybox renderer) and the fog colour that matches its horizon
@@ -1207,7 +1307,7 @@ export function compileLevel(scene, { detail = detailFor(0), texBudget = 2.5e6, 
       const outward =
         (t.every((p) => p[0] >= hx - NEAR) && ux > 0.7) || (t.every((p) => p[0] <= -hx + NEAR) && ux < -0.7) ||
         (t.every((p) => p[2] >= hz - NEAR) && uz > 0.7) || (t.every((p) => p[2] <= -hz + NEAR) && uz < -0.7);
-      if (outward && !(typeof process !== 'undefined' && process.env?.E64_TEST_KEEP_BORDER_WALLS)) { collision.splice(i, 1); dropped++; }
+      if (outward && !scene.openBorder && !(typeof process !== 'undefined' && process.env?.E64_TEST_KEEP_BORDER_WALLS)) { collision.splice(i, 1); dropped++; }
     }
     if (dropped) log(`border: ${dropped} outward-facing wall triangles on the level edge get no collision`);
   }
@@ -1224,14 +1324,15 @@ export function compileLevel(scene, { detail = detailFor(0), texBudget = 2.5e6, 
   }
   const stats = {
     skyTiles: sky ? sky.tiles.size : 0,
+    y0: P.y0, hmin: P.hmin, vscale: P.vscale, // (the vertical mapping: a continuous world's outer regions match it)
     tiles: nx * nz, tileFmt: detail.tileFmt, terrainTol: tol, texelUnits: tex, texelMeters: tex * P.mpu, groundTris, wallTris, roofTris, treeTris, propTris, waterTris, bridgeTris,
     buildings: blds.length, sharedWallsCut: bstats.sharedCut, trees: keepTrees.length, lakes: P.lakes.length, waterBoxes: waterBoxes.length,
-    collisionTris: collision.length, objects: objects.length, landmarkTris: lmTris, landmarks: lmOut.length, hiTiles, hiTris, hiTexBytes: hiBytes, street: streetStats, quays: quayStats, signs: signStats, propkit: propkitStats,
+    collisionTris: collision.length, objects: objects.length, life: life ? life.stats : null, landmarkTris: lmTris, landmarks: lmOut.length, spawnView, hiTiles, hiTris, hiTexBytes: hiBytes, street: streetStats, quays: quayStats, signs: signStats, propkit: propkitStats,
   };
   return {
     // (scene: the one compiled -- the island included; ground: ground.js's raster: the map (minimap.js) reads both)
     scene, ground: G,
-    P, tiling, meshTiles, textures, materials, chunks, collision, objects, waterBoxes, scrolls: waterBuilt.scrolls, spawn, stats, light, landmarks: lmOut, signs: model_signs, propkit: model_propkit, cars: model_cars, trees: builtTrees, vegExtras,
+    P, tiling, meshTiles, textures, materials, chunks, collision, objects, waterBoxes, scrolls: waterBuilt.scrolls, spawn, stats, light, life, landmarks: lmOut, signs: model_signs, propkit: model_propkit, cars: model_cars, trees: builtTrees, vegExtras, planes,
     sky: sky ? { list: sky.list, sky2: sky.sky2, fog: sky.fog, zenith: sky.zenith } : null,
     // the view: long and clear (soft haze from ~40 % of the distance, complete just before the culling);
     // blob.js takes these as defaults (A9 / G7), fog positions on the base's depth scale
@@ -1240,6 +1341,8 @@ export function compileLevel(scene, { detail = detailFor(0), texBudget = 2.5e6, 
       return { viewDistance: vd, fogNear: fp(vd * (detail.fogStart ?? 0.45)), fogFar: Math.min(1000, fp(vd * 0.84)) };
     })(),
     terrainSound: blds.length > 30 ? 1 : 0,
+    // (the tall ones for the skyline: seen past the draw window, skyline.js)
+    skylineBuildings: blds.filter((b) => b.hM >= 30).map((b) => ({ outer: b.outer, bottom: b.bottom, top: b.top, hM: b.hM, wall: b.src.wallColor, roof: b.src.roofColor })),
     extent: Math.max(hx, hz),
     border: [hx, hz],
   };
@@ -1508,3 +1611,4 @@ function clipToRect3(tri, hx, hz) {
   }
   return res;
 }
+

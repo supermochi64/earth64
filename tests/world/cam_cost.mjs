@@ -8,6 +8,7 @@ import fs from 'node:fs';
 import { parseHeader, runDisplayList } from '../../web/js/n64/dlsim.js';
 
 const args = process.argv.slice(2);
+const argOf = (k) => (args.indexOf(k) >= 0 ? args[args.indexOf(k) + 1] : null);
 const file = args[0], cams = JSON.parse(fs.readFileSync(args[1], 'utf8'));
 const fovArg = args.indexOf('--fov');
 const FOV = fovArg >= 0 ? Number(args[fovArg + 1]) : 45;
@@ -25,7 +26,12 @@ const costOf = (i, cull = null) => {
 };
 // the base's fog cull (e64_level.c cull_chunks): no chunk wholly beyond the depth where the fog is complete
 // (the frustum: near 100, far 32000)
-const FOG_DEPTH = (() => { const fn = h.fogNear, ff = h.fogFar, zn = 100, zf = 32000; if (!(ff > fn && ff < 1000)) return 0; const A = (zf + zn) / (zf - zn), B = 2 * zf * zn / (zf - zn), nd = (ff - 500) / 500; return A - nd > 1e-5 ? B / (A - nd) : 0; })();
+// (a camera may carry the plane's view, as ares_plane_fps.py records it: fogN / fogF / near / far, lodK, lodDrop --
+// e64_level.c cull_set: limits <= E64_LOD_TRUE are x lodK from the real eye, the others from the eye lodDrop lower)
+const fogDepthOf = (fn, ff, zn, zf) => { if (!(ff > fn && ff < 1000)) return 0; const A = (zf + zn) / (zf - zn), B = 2 * zf * zn / (zf - zn), nd = (ff - 500) / 500; return A - nd > 1e-5 ? B / (A - nd) : 0; };
+const LOD_TRUE = 26;
+let FOG_DEPTH;
+const FOG_DEPTH0 = (() => { const fn = h.fogNear, ff = h.fogFar, zn = 100, zf = 32000; if (!(ff > fn && ff < 1000)) return 0; const A = (zf + zn) / (zf - zn), B = 2 * zf * zn / (zf - zn), nd = (ff - 500) / 500; return A - nd > 1e-5 ? B / (A - nd) : 0; })();
 const half = (FOV / 2 + 360 * 0x200 / 65536) * Math.PI / 180;
 const tanV = Math.tan(half), tanH = tanV * 4 / 3, kV = Math.sqrt(1 + tanV * tanV), kH = Math.sqrt(1 + tanH * tanH);
 
@@ -39,8 +45,19 @@ function frame(eye, focus) {
 }
 
 /** The chunks the base draws from this camera (indices). */
-export function visible(eye, focus) {
+export function visible(eye, focus, view = {}) {
   const { f, right, up } = frame(eye, focus);
+  const lk = view.lodK > 0.1 && view.lodK < 1 ? view.lodK : 1, drop = view.lodDrop || 0;
+  const leye = [eye[0], eye[1] - drop, eye[2]];
+  // (--lkv V=K,...: what-if, the limit value V's factor K instead of lodK -- e.g. 26=0.35 the buildings' switch)
+  const lkv = new Map((argOf('--lkv') || '').split(',').filter(Boolean).map((q) => q.split('=').map(Number)));
+  const lim = (v) => v * 256 * (v <= LOD_TRUE ? (lkv.has(v) && lk < 1 ? lkv.get(v) : lk) : 1);
+  const d2of = (c, e) => {
+    const qx = e[0] < c.minX ? c.minX - e[0] : e[0] > c.maxX ? e[0] - c.maxX : 0;
+    const qz = e[2] < c.minZ ? c.minZ - e[2] : e[2] > c.maxZ ? e[2] - c.maxZ : 0;
+    const qy = e[1] < c.minY ? c.minY - e[1] : e[1] > c.maxY ? e[1] - c.maxY : 0;
+    return qx * qx + qy * qy + qz * qz;
+  };
   const out = [];
   h.chunks.forEach((c, i) => {
     const ex = (c.maxX - c.minX) / 2, ey = (c.maxY - c.minY) / 2, ez = (c.maxZ - c.minZ) / 2;
@@ -48,12 +65,9 @@ export function visible(eye, focus) {
     const r = Math.hypot(ex, ey, ez);
     const z = dx * f[0] + dy * f[1] + dz * f[2];
     if (z < -r || (FOG_DEPTH > 0 && z - r > FOG_DEPTH)) return;
-    const qx = eye[0] < c.minX ? c.minX - eye[0] : eye[0] > c.maxX ? eye[0] - c.maxX : 0;
-    const qz = eye[2] < c.minZ ? c.minZ - eye[2] : eye[2] > c.maxZ ? eye[2] - c.maxZ : 0;
-    const qy = eye[1] < c.minY ? c.minY - eye[1] : eye[1] > c.maxY ? eye[1] - c.maxY : 0; // (3D, like the base)
-    const d2 = qx * qx + qy * qy + qz * qz;
-    if (c.lodFar && d2 > (c.lodFar * 256) ** 2) return;
-    if (c.lodNear && d2 < (c.lodNear * 256) ** 2) return;
+    const d2 = d2of(c, leye), d2t = drop > 0 ? d2of(c, eye) : d2; // (3D, like the base)
+    if (c.lodFar && (c.lodFar <= LOD_TRUE ? d2t : d2) > lim(c.lodFar) ** 2) return;
+    if (c.lodNear && (c.lodNear <= LOD_TRUE ? d2t : d2) < lim(c.lodNear) ** 2) return;
     const x = dx * right[0] + dz * right[2], y = dx * up[0] + dy * up[1] + dz * up[2];
     if (Math.abs(x) - r * kH > z * tanH || Math.abs(y) - r * kV > z * tanV) return;
     out.push(i);
@@ -82,7 +96,8 @@ const out = [];
 for (const cam of cams) {
   const s = { name: cam.name, chunks: 0, tris: 0, verts: 0, vloads: 0, loads: 0, cmds: 0, kinds: {} };
   const cull = args.includes('--no-culldl') ? null : culler(cam.pos, cam.focus);
-  for (const i of visible(cam.pos, cam.focus)) {
+  FOG_DEPTH = cam.fogF ? fogDepthOf(cam.fogN, cam.fogF, cam.near, cam.far) : FOG_DEPTH0;
+  for (const i of visible(cam.pos, cam.focus, cam)) {
     const cost = { [i]: costOf(i, cull) };
     s.chunks++;
     const k = kindOf(i);

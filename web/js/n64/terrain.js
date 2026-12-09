@@ -23,7 +23,7 @@ const mid = (a, b) => Math.floor((a + b) / 2);
 export function meshTerrain(tiling, height, { tol = 8, minCell = 48, sampleStep = 64, hidden = null } = {}) {
   const hcache = new Map();
   const H = (x, z) => {
-    const k = x * 65536 + z;
+    const k = x * 1048576 + z; // (a 1:1 world spans more than 65536 units: x * 65536 + z made two places share a key, A-004)
     let v = hcache.get(k);
     if (v === undefined) { v = Math.round(height(x, z)); hcache.set(k, v); }
     return v;

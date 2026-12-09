@@ -3,7 +3,8 @@
 **Any place on Earth as a Super Mario 64 level.** Draw a rectangle on a satellite map and Earth 64
 builds that area (its buildings, streets, trees, water and terrain, textured with the satellite
 photo) into a Super Mario 64 ROM that plays in any N64 emulator. Mario moves exactly like in the
-original game (the movement code is untouched), and there are cars to drive.
+original game (the movement code is untouched). There are cars to drive, a jet to fly, people in
+the streets, weapons, and four characters to play: Mario, Dario, Trump or Elon.
 
 Everything runs in your browser. Nothing is installed and nothing is uploaded.
 
@@ -26,13 +27,62 @@ Everything runs in your browser. Nothing is installed and nothing is uploaded.
    The script serves the page on <http://localhost:8064> and opens your browser. It needs Python 3
    or Node.js, which most computers already have.
 2. **Mark an area**: search for a place, click **Draw area** and drag a rectangle on the map. Drag
-   the handles to move or resize it. 150–600 m works best; up to about 300 m everything is at real
-   scale (Mario is 1.6 m tall), bigger areas are scaled down to fit.
+   the handles to move or resize it. 150–600 m works best. With the scale on **Auto**, areas up to
+   about 300 m are at real scale (Mario is 1.6 m tall) and bigger ones are scaled down to fit. Pick
+   **Real 1:1** to keep real scale for areas up to 1.6 km: they become a seamless world that streams
+   in as you move (a big one takes a few minutes and about 2.5 GB of browser memory). Under
+   **Character** you choose who the game starts with, under **Music** the level's song.
 3. **Generate**: drop your *Super Mario 64 (USA)* ROM file onto the page (only the first time, it
    is remembered in your browser), press **Generate ROM**, then **Download .z64**. Open it in
-   Project64, simple64, RMG, ares, mupen64plus or RetroArch. Walk up to a car and press B to drive.
+   Project64, simple64, RMG, ares, mupen64plus or RetroArch.
+
+   The ROM needs 8 MB of RAM (the Expansion Pak), which these emulators give by default. With only
+   4 MB it shows a page that says so instead of a black screen. Project64 3.0.1 and 4.0 both work;
+   ROMs made with the first release stopped in Project64 at the first red coin, so generate them
+   again.
 
 Use **3D preview** to look at the area before you generate it.
+
+## Playing
+
+- **Characters:** after the logo, pick Mario, Dario, Trump or Elon with left/right and A. Each has
+  their own model and voice; your choice is saved. To switch later, pause and choose **CHARACTER**
+  (on foot).
+- **Cars:** walk up to a car and press B to drive. Z gets out.
+- **The jet:** press L (or D-pad up) on foot, or choose **CALL A PLANE** in the pause menu, to call
+  the jet; you start in the pilot's seat. Where there's no room on the ground (narrow streets), it
+  flies in over the roofs instead. A and B set the throttle, the stick steers and pitches, C-up
+  switches between the chase and cockpit views, R turns the flying assist on and off, and Z gets
+  out (hold it in the air to bail out). B next to a parked jet's cockpit gets you back in. Fly it
+  into a building or the ground too hard and it explodes: Mario loses a life and starts again at
+  the level's start. Fly it into a tower and a camera shows the jet hitting the facade and the
+  fireball bursting out of the wall. On the ground the jet runs people over (wings included) and
+  shoves or throws cars, and its explosion kills the people around it.
+- **Weapons:** D-pad right / left cycles fists, katana and shotgun; the weapon and the shells show
+  top right, under the stars. Every character can use them, and they are put away by themselves in
+  a car, the jet and the water.
+  - **Fists:** Mario's own punches and kicks, with a heavier hit.
+  - **Katana:** B cuts (press again for a three-cut combo; running, a lunge), Z + B dashes
+    through, and B in the air spins. In the temple the blade gets bloodier with every hit.
+  - **Shotgun:** B fires (hold it to keep firing) and B in the air is a shotgun jump. R aims over
+    the shoulder (C buttons aim). The tube holds 8 shells and reloads by itself.
+- **Street life:** towns and cities get pedestrians, traffic and birds. People look like the
+  place: skin and hair mixes by region, and regional dress (for example kimono in Japan, lederhosen
+  and dirndl in Bavaria and Austria, thobe and ghutra in the Gulf, sari and kurta in India,
+  shalwar kameez in Pakistan, wax prints and gele headwraps in West Africa, kilts in Scotland).
+  They react to Mario: hit them and they flinch, fall or run, and they scream. Fists, the katana,
+  the shotgun, the car and the jet can all kill them, each with its own impact, gore, cry and fall.
+  Around the government buildings in Washington, D.C. there are FBI and Secret Service agents, and
+  they fight back with batons. Children, men in black hats or kippas in Jerusalem and New York,
+  and women in abaya and niqab in the Gulf can never be hurt: they only startle and run.
+- **HUD and maps:** a compact HUD (lives with the character's head, coins, stars, the red coins'
+  row, the weapon), a radar in the bottom left that turns with the camera, and a full-screen map
+  on START with the stars, red coins, cars and a marker you can place.
+- **Coins and stars:** with **Coins & a star** on, a level has coins, red coins and a star to collect.
+- **Music:** Earth 64's own theme by default, or any looping Super Mario 64 song.
+- **The temple:** a map that contains the Little St. James temple landmark gets a secret behind
+  the temple's door: five areas (a lodge, a party, a surveillance wing, a stair and a pit) ending
+  in a boss fight.
 
 ## Bring your own ROM
 
@@ -60,14 +110,22 @@ your ROM      ─► + web/base/earth64-base.bps + level data                   
   roof shapes and building parts; roads; water; trees and woods. Where OSM has few buildings, Overture
   Maps' machine-learned footprints fill in; ESA WorldCover says what the ground is (forest, grass, rock ...). Outlines are repaired, de-duplicated, simplified and clipped.
   Building colours come from the satellite photo unless OSM has them.
-- **Famous landmarks** (`web/assets/landmarks`): 140 hand-made models of world-famous buildings (Eiffel Tower, Taj Mahal,
-  Empire State Building, Sagrada Família, Sydney Opera House, Hagia Sophia, Gateway of India ...), built offline by
+- **Famous landmarks** (`web/assets/landmarks`): over 140 hand-made models of world-famous buildings (Eiffel Tower, Taj Mahal,
+  Empire State Building, Sagrada Família, Sydney Opera House, Hagia Sophia, the U.S. Capitol, the White House ...), built offline by
   `tools/landmarks/`, replace the generic OSM building at their exact place; only those inside the rectangle are
   downloaded.
 - **Base game** (`base/`): the Super Mario 64 decompilation with a map-level loader, bigger level
-  bounds and the drivable car, distributed only as a BPS patch.
+  bounds, world streaming, the car, the jet, the weapons, street life, the characters, the HUD and
+  the temple, distributed only as a BPS patch. Its sound effects and voices are its own
+  (`base/sound/`).
+- **Big worlds:** Real 1:1 areas over 300 m are built as a streamed world: the ROM holds pages of
+  level data that the game loads around Mario. Each part of such a world only draws what can be seen
+  from it, so even Midtown Manhattan at 1:1 runs at close to 30 fps in ares. From the command line a world can also be the core
+  of a much bigger area (tens of km, drawn in coarser detail out to the horizon); see
+  `docs/CONTINUOUS_WORLD.md` and `docs/WORLD_STREAMING.md`.
 
-See `docs/ARCHITECTURE.md` for the data formats.
+See `docs/ARCHITECTURE.md` and `docs/FORMAT_NOTES.md` for the data formats, `docs/CHARACTERS.md` for the
+character models, and `docs/knowledge/engineering/` for notes on each part of the game.
 
 ## Command line
 
@@ -78,6 +136,9 @@ node tools/fetch_scene.mjs --bbox 48.2073,16.3700,48.2096,16.3743 --name Stephan
 # scene -> ROM
 node tools/generate.mjs --scene out/scenes/stephansplatz --rom "Super Mario 64 (USA).z64" --out out/roms/stephansplatz.z64
 ```
+
+`generate.mjs` also takes `--character dario|trump|elon`, `--music NAME` and `--world` (a streamed
+world); the comment at the top of `tools/generate.mjs` lists every option.
 
 ## Hosting
 
@@ -116,8 +177,11 @@ search: Nominatim. Downloaded map data is only used to build your level and is n
 
 Bundled libraries (`web/vendor/`): Leaflet (BSD-2-Clause), three.js (MIT), jpeg-js (BSD-3-Clause /
 Apache-2.0), harfbuzzjs (MIT / HarfBuzz Old MIT), licenses next to each. Sign text uses Noto fonts (SIL Open
-Font License 1.1, `web/assets/fonts/OFL.txt`). The drivable car comes from the Shoggoth World hack by the same
-author.
+Font License 1.1, `web/assets/fonts/OFL.txt`). The in-game HUD uses Kanit, Fredoka and Arimo (SIL Open Font
+License 1.1, `tools/hud_fonts/`). The drivable car, the katana, the shotgun, the HUD style and the power meter come
+from the Shoggoth World hack by the same author. The coins' 3D turn (`base/tools/coins/`) is Kaze Emanuar's: the 16
+coin frames from his Super Mario 64 hack Peach's Fury (github.com/KazeEmanuar/Peachfury), by way of the Shoggoth
+World hack.
 
 Super Mario 64 is a trademark of Nintendo. Earth 64 is an unofficial fan project, not affiliated with
 or endorsed by Nintendo, and contains no Nintendo content.

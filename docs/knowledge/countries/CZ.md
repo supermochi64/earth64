@@ -1,6 +1,6 @@
 # Czechia (CZ)
 
-Shared basics: `regions/central_europe.md`, `regions/europe_vienna_signs.md`. = general field knowledge.
+Shared basics: `regions/central_europe.md`, `regions/europe_vienna_signs.md`. Some details are general field knowledge.
 
 ## 1. Languages and scripts on the street
 

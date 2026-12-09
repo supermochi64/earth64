@@ -1,7 +1,7 @@
 # Liechtenstein (LI)
 
 Compact page. Liechtenstein looks like the Swiss Rhine valley and the Alps: use `CH.md` (German-speaking Switzerland) and
-`regions/alpine.md` for everything not listed here. marks general field knowledge that no fetched source spells out.
+`regions/alpine.md` for everything not listed here. Some details are general field knowledge that no fetched source spells out.
 
 ## 1. Languages and scripts on the street
 

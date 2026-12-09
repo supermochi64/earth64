@@ -84,6 +84,6 @@ Tier 1 · government · Washington, D.C., US (North America) · local name: Whit
 
 ## Model notes
 
-- Model: `tools/landmarks/models/white_house.mjs` -> `web/assets/landmarks/white_house.e64lm` (51 KB); triangles near 2252 / mid 1465 / far 306, collision 65.
 - Block = facade texture (pedimented windows) on the 52 x 26 m box, low hip roof + 8 chimneys; north portico (porte-cochere, pediment, steps) and the south bow portico (6 columns, Truman balcony). Footprint = OSM relation + the north portico.
 - Sheets: out/look/landmarks/white_house_model.png; in game: out/look/landmarks/ingame_dc_white_house.jpg (world places dc_white_house).
+- Rebuilt (Dec 2026, earth64-dc): the real section (South grade y 0, North Lawn +2.9 m with the areaway), 11 x 5 bays with alternating pediments, the 1927 third storey and chimneys, the north porte-cochere (OSM column ways) with fanlight and lantern, the south bow portico (six two-storey Ionic columns on r 7.74 m, Truman Balcony, curved double stairs). Triangles near 5430 / mid 2863 / far 703, 102 KB. Passes the model check clean (0 see-through / 0 z-fight / 0 flipped): the bow walls had `flip` with normals (inward), the lawn slopes, retaining wall and pad faced down, the pediment's raking roof was open from below, the plinth top was a holed polyFill (slivers).

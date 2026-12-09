@@ -46,6 +46,15 @@ os.chdir(ROOT)
 sys.path.insert(0, os.path.join(ROOT, "tests", "world"))
 import cams as CAMS  # noqa: E402
 
+
+def _blob_at(f):
+    """where the level blob starts: 8 MB (bases since Dec 2026) or 16 MB (older ROMs)"""
+    for at in (0x00800000, 0x01000000):
+        f.seek(at)
+        if f.read(4) == b"E64L":
+            return at
+    return 0x01000000
+
 PY = os.environ.get("PYTHON", sys.executable)
 SM64_ROM = os.environ.get("SM64_ROM", "")
 GLIDEN64 = os.environ.get("GLIDEN64", os.path.expanduser("~/.local/src/n64plugins/GLideN64/build/plugin/Release/mupen64plus-video-GLideN64.so"))
@@ -349,6 +358,19 @@ class Suite:
             r2 = subprocess.run(["node", "tests/world/views.mjs", pl.rom, "4"], capture_output=True, text=True)
             open(d + "/views.json", "w").write(r2.stdout)
             st["probes"] = r1.returncode == 0 and r2.returncode == 0
+            # the first view (bug A-003): nothing between Mario and the start camera (tests/world/spawn_view.mjs)
+            r3 = subprocess.run(["node", "tests/world/spawn_view.mjs", pl.rom], capture_output=True, text=True)
+            try:
+                st["spawnView"] = json.loads(r3.stdout.strip().splitlines()[-1])
+            except (ValueError, IndexError):
+                st["spawnView"] = dict(ok=False, error=(r3.stderr or r3.stdout)[-300:])
+            # every plane spot takes off and climbs out without a hit (bug A-013; headless mupen, ~3 s a spot)
+            r4 = subprocess.run([PY, "tests/n64/emu/plane_spots_all.py", pl.rom, d + "/spots"], capture_output=True, text=True,
+                                env=dict(os.environ, **HEADLESS), timeout=1200)
+            try:
+                st["planeSpots"] = json.loads(r4.stdout.strip().splitlines()[-1])
+            except (ValueError, IndexError):
+                st["planeSpots"] = dict(ok=False, error=(r4.stderr or r4.stdout)[-300:])
             if r1.returncode or r2.returncode:
                 st["ok"] = False
                 st["error"] = "probes/views: " + (r1.stderr + r2.stderr)[-400:]
@@ -376,7 +398,7 @@ class Suite:
         """the suite's cameras (cams.py) + what the fps model sees and predicts from each (fps_model.mjs)"""
         views = load(pl.dir + "/views.json")
         with open(pl.rom, "rb") as f:
-            f.seek(0x01000000 + 0x38)
+            f.seek(_blob_at(f) + 0x38)
             ext = int.from_bytes(f.read(2), "big", signed=True)
         cl = CAMS.plan(views, ext)
         json.dump(cl, open(pl.dir + "/cams.json", "w"))
@@ -878,7 +900,8 @@ def report(places):
         g, sh, pt, fp = st.get("gen", {}), st.get("shots") or {}, st.get("play") or {}, st.get("fps") or {}
         info = scene_info(pl) if os.path.exists(os.path.join(pl.scene, "scene.json")) else None
         js[pl.id] = dict(place=pl.p, scene=info, build=dict(ok=g.get("ok"), seconds=g.get("genSeconds") or g.get("seconds"), romBytes=g.get("romBytes"),
-                                                             stats=g.get("stats"), error=g.get("error"), lint=g.get("lint")),
+                                                             stats=g.get("stats"), error=g.get("error"), lint=g.get("lint"), spawnView=g.get("spawnView"),
+                                                             planeSpots=g.get("planeSpots")),
                          shots=sh.get("result"), tests=dict(ok=pt.get("ok"), summary=pt.get("summary"), star=pt.get("star"), car=pt.get("car"),
                                                             failures=pt.get("failures")),
                          fps=dict(mupen=_fps(fp.get("mupen")), ares=_fps(fp.get("ares")), combined=fp.get("combined")))
@@ -891,13 +914,21 @@ def report(places):
             notes.append("build: " + g["error"].strip().splitlines()[-1][:120] if g["error"].strip() else "build failed")
         if g.get("lint"):
             notes.append("sign lint %d" % g["lint"])
+        if g.get("spawnView") and not g["spawnView"].get("ok"):
+            notes.append("SPAWN VIEW BLOCKED: " + ", ".join(g["spawnView"].get("blockers") or [g["spawnView"].get("error", "?")])[:100])
+        if g.get("planeSpots") and not g["planeSpots"].get("ok"):
+            ps = g["planeSpots"]
+            notes.append("PLANE SPOT FAILS: " + (", ".join("#%d kind %d" % (sp[0], sp[1]) for sp in ps.get("spots", []) if not sp[2]) or ps.get("error", "no spot"))[:100])
+        if (g.get("planeSpots") or {}).get("none"):
+            notes.append("no parked plane (no safe take-off)")
         if pt.get("failures"):
             notes += pt["failures"]
         js[pl.id]["notes"] = notes
         s = g.get("stats") or {}
         m, r = js[pl.id]["fps"]["mupen"] or {}, fp.get("combined") or {}
         rows.append("| %s | %s | %s | %s | %s | %s | %s | %s | %s | %s |" % (
-            pl.id, "ok" if g.get("ok") else ("**FAIL**" if g else "-"),
+            pl.id, ("ok" if (g.get("spawnView") or {}).get("ok", True) and (g.get("planeSpots") or {}).get("ok", True)
+                    else "**FAIL** (%s)" % ("spawn view" if not (g.get("spawnView") or {}).get("ok", True) else "plane spot")) if g.get("ok") else ("**FAIL**" if g else "-"),
             ("%.1f" % (g.get("genSeconds") or g.get("seconds"))) if g.get("seconds") else "-",
             info and info["buildings"], "%dk" % (s.get("triangles", 0) / 1000) if s else "-",
             "%.1f MB" % (g["romBytes"] / 1048576) if g.get("romBytes") else "-",

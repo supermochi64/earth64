@@ -1,7 +1,7 @@
 # Ireland (IE)
 
 Shared basics are in `regions/british_isles.md` (left-hand traffic, Transport font, zebras, pillar boxes) and
-`regions/europe_vienna_signs.md`. This page holds what is Irish. = general field knowledge.
+`regions/europe_vienna_signs.md`. This page holds what is Irish. Some details are general field knowledge.
 
 ## 1. Languages and scripts on the street
 

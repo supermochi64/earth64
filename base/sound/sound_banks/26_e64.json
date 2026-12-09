@@ -1,0 +1,441 @@
+{
+    "date": "2026-12-07",
+    "sample_bank": "sfx_e64",
+    "envelopes": {
+        "flat": [
+            [
+                1,
+                32700
+            ],
+            [
+                32700,
+                32700
+            ],
+            "hang"
+        ]
+    },
+    "instruments": {
+        "inst_engine_lo": {
+            "release_rate": 220,
+            "envelope": "flat",
+            "sound": "00_engine_lo"
+        },
+        "inst_engine_hi": {
+            "release_rate": 220,
+            "envelope": "flat",
+            "sound": "01_engine_hi"
+        },
+        "inst_squeal": {
+            "release_rate": 200,
+            "envelope": "flat",
+            "sound": "02_squeal"
+        },
+        "inst_road": {
+            "release_rate": 200,
+            "envelope": "flat",
+            "sound": "03_road"
+        },
+        "inst_traffic": {
+            "release_rate": 160,
+            "envelope": "flat",
+            "sound": "04_traffic"
+        },
+        "inst_park": {
+            "release_rate": 160,
+            "envelope": "flat",
+            "sound": "05_park"
+        },
+        "inst_water": {
+            "release_rate": 160,
+            "envelope": "flat",
+            "sound": "06_water"
+        },
+        "inst_wind": {
+            "release_rate": 160,
+            "envelope": "flat",
+            "sound": "07_wind"
+        },
+        "inst_door_open": {
+            "release_rate": 200,
+            "envelope": "flat",
+            "sound": "08_door_open"
+        },
+        "inst_door_close": {
+            "release_rate": 200,
+            "envelope": "flat",
+            "sound": "09_door_close"
+        },
+        "inst_starter": {
+            "release_rate": 200,
+            "envelope": "flat",
+            "sound": "0A_starter"
+        },
+        "inst_crash": {
+            "release_rate": 200,
+            "envelope": "flat",
+            "sound": "0B_crash"
+        },
+        "inst_pop": {
+            "release_rate": 220,
+            "envelope": "flat",
+            "sound": "0C_pop"
+        },
+        "inst_horn": {
+            "release_rate": 250,
+            "envelope": "flat",
+            "sound": "0D_horn"
+        },
+        "inst_bird_sparrow": {
+            "release_rate": 200,
+            "envelope": "flat",
+            "sound": "0E_bird_sparrow"
+        },
+        "inst_bird_warbler": {
+            "release_rate": 200,
+            "envelope": "flat",
+            "sound": "0F_bird_warbler"
+        },
+        "inst_bird_tit": {
+            "release_rate": 200,
+            "envelope": "flat",
+            "sound": "10_bird_tit"
+        },
+        "inst_pigeon": {
+            "release_rate": 200,
+            "envelope": "flat",
+            "sound": "11_pigeon"
+        },
+        "inst_far_horn": {
+            "release_rate": 200,
+            "envelope": "flat",
+            "sound": "12_far_horn"
+        },
+        "inst_siren": {
+            "release_rate": 200,
+            "envelope": "flat",
+            "sound": "13_siren"
+        },
+        "inst_jet": {
+            "release_rate": 220,
+            "envelope": "flat",
+            "sound": "14_jet"
+        },
+        "inst_stall": {
+            "release_rate": 250,
+            "envelope": "flat",
+            "sound": "15_stall"
+        },
+        "inst_boom": {
+            "release_rate": 220,
+            "envelope": "flat",
+            "sound": "16_boom"
+        },
+        "inst_fire": {
+            "release_rate": 200,
+            "envelope": "flat",
+            "sound": "17_fire"
+        },
+        "inst_punch_jab": {
+            "release_rate": 220,
+            "envelope": "flat",
+            "sound": "18_punch_jab"
+        },
+        "inst_punch_hook": {
+            "release_rate": 220,
+            "envelope": "flat",
+            "sound": "19_punch_hook"
+        },
+        "inst_punch_kick": {
+            "release_rate": 220,
+            "envelope": "flat",
+            "sound": "1A_punch_kick"
+        },
+        "inst_people_man_a_ow": {
+            "release_rate": 220,
+            "envelope": "flat",
+            "sound": "1B_people_man_a_ow"
+        },
+        "inst_people_man_a_ugh": {
+            "release_rate": 220,
+            "envelope": "flat",
+            "sound": "1C_people_man_a_ugh"
+        },
+        "inst_people_man_a_agh": {
+            "release_rate": 220,
+            "envelope": "flat",
+            "sound": "1D_people_man_a_agh"
+        },
+        "inst_people_man_a_down": {
+            "release_rate": 220,
+            "envelope": "flat",
+            "sound": "1E_people_man_a_down"
+        },
+        "inst_people_man_a_scream": {
+            "release_rate": 220,
+            "envelope": "flat",
+            "sound": "1F_people_man_a_scream"
+        },
+        "inst_people_man_a_help": {
+            "release_rate": 220,
+            "envelope": "flat",
+            "sound": "20_people_man_a_help"
+        },
+        "inst_people_man_b_ow": {
+            "release_rate": 220,
+            "envelope": "flat",
+            "sound": "21_people_man_b_ow"
+        },
+        "inst_people_man_b_ugh": {
+            "release_rate": 220,
+            "envelope": "flat",
+            "sound": "22_people_man_b_ugh"
+        },
+        "inst_people_man_b_agh": {
+            "release_rate": 220,
+            "envelope": "flat",
+            "sound": "23_people_man_b_agh"
+        },
+        "inst_people_man_b_down": {
+            "release_rate": 220,
+            "envelope": "flat",
+            "sound": "24_people_man_b_down"
+        },
+        "inst_people_man_b_scream": {
+            "release_rate": 220,
+            "envelope": "flat",
+            "sound": "25_people_man_b_scream"
+        },
+        "inst_people_man_b_help": {
+            "release_rate": 220,
+            "envelope": "flat",
+            "sound": "26_people_man_b_help"
+        },
+        "inst_people_woman_a_ow": {
+            "release_rate": 220,
+            "envelope": "flat",
+            "sound": "27_people_woman_a_ow"
+        },
+        "inst_people_woman_a_ugh": {
+            "release_rate": 220,
+            "envelope": "flat",
+            "sound": "28_people_woman_a_ugh"
+        },
+        "inst_people_woman_a_agh": {
+            "release_rate": 220,
+            "envelope": "flat",
+            "sound": "29_people_woman_a_agh"
+        },
+        "inst_people_woman_a_down": {
+            "release_rate": 220,
+            "envelope": "flat",
+            "sound": "2A_people_woman_a_down"
+        },
+        "inst_people_woman_a_scream": {
+            "release_rate": 220,
+            "envelope": "flat",
+            "sound": "2B_people_woman_a_scream"
+        },
+        "inst_people_woman_a_help": {
+            "release_rate": 220,
+            "envelope": "flat",
+            "sound": "2C_people_woman_a_help"
+        },
+        "inst_people_woman_b_ow": {
+            "release_rate": 220,
+            "envelope": "flat",
+            "sound": "2D_people_woman_b_ow"
+        },
+        "inst_people_woman_b_ugh": {
+            "release_rate": 220,
+            "envelope": "flat",
+            "sound": "2E_people_woman_b_ugh"
+        },
+        "inst_people_woman_b_agh": {
+            "release_rate": 220,
+            "envelope": "flat",
+            "sound": "2F_people_woman_b_agh"
+        },
+        "inst_people_woman_b_down": {
+            "release_rate": 220,
+            "envelope": "flat",
+            "sound": "30_people_woman_b_down"
+        },
+        "inst_people_woman_b_scream": {
+            "release_rate": 220,
+            "envelope": "flat",
+            "sound": "31_people_woman_b_scream"
+        },
+        "inst_people_woman_b_help": {
+            "release_rate": 220,
+            "envelope": "flat",
+            "sound": "32_people_woman_b_help"
+        },
+        "inst_duel_cut_light": {
+            "release_rate": 220,
+            "envelope": "flat",
+            "sound": "33_duel_cut_light"
+        },
+        "inst_duel_cut_heavy": {
+            "release_rate": 220,
+            "envelope": "flat",
+            "sound": "34_duel_cut_heavy"
+        },
+        "inst_duel_spin": {
+            "release_rate": 220,
+            "envelope": "flat",
+            "sound": "35_duel_spin"
+        },
+        "inst_duel_clash": {
+            "release_rate": 200,
+            "envelope": "flat",
+            "sound": "36_duel_clash"
+        },
+        "inst_duel_parry": {
+            "release_rate": 210,
+            "envelope": "flat",
+            "sound": "37_duel_parry"
+        },
+        "inst_duel_flesh": {
+            "release_rate": 220,
+            "envelope": "flat",
+            "sound": "38_duel_flesh"
+        },
+        "inst_duel_flesh_heavy": {
+            "release_rate": 220,
+            "envelope": "flat",
+            "sound": "39_duel_flesh_heavy"
+        },
+        "inst_duel_gore": {
+            "release_rate": 210,
+            "envelope": "flat",
+            "sound": "3A_duel_gore"
+        },
+        "inst_duel_fall": {
+            "release_rate": 210,
+            "envelope": "flat",
+            "sound": "3B_duel_fall"
+        },
+        "inst_duel_scrape": {
+            "release_rate": 220,
+            "envelope": "flat",
+            "sound": "3C_duel_scrape"
+        },
+        "inst_duel_ring": {
+            "release_rate": 200,
+            "envelope": "flat",
+            "sound": "3D_duel_ring"
+        },
+        "inst_duel_cut_light_b": {
+            "release_rate": 220,
+            "envelope": "flat",
+            "sound": "3E_duel_cut_light_b"
+        },
+        "inst_duel_cut_heavy_b": {
+            "release_rate": 220,
+            "envelope": "flat",
+            "sound": "3F_duel_cut_heavy_b"
+        },
+        "inst_duel_clash_b": {
+            "release_rate": 200,
+            "envelope": "flat",
+            "sound": "40_duel_clash_b"
+        },
+        "inst_duel_flesh_b": {
+            "release_rate": 220,
+            "envelope": "flat",
+            "sound": "41_duel_flesh_b"
+        },
+        "inst_duel_flesh_heavy_b": {
+            "release_rate": 220,
+            "envelope": "flat",
+            "sound": "42_duel_flesh_heavy_b"
+        },
+        "inst_duel_gore_b": {
+            "release_rate": 210,
+            "envelope": "flat",
+            "sound": "43_duel_gore_b"
+        },
+        "inst_duel_crack": {
+            "release_rate": 200,
+            "envelope": "flat",
+            "sound": "44_duel_crack"
+        },
+        "inst_splat": {
+            "release_rate": 220,
+            "envelope": "flat",
+            "sound": "45_splat"
+        }
+    },
+    "instrument_list": [
+        "inst_engine_lo",
+        "inst_engine_hi",
+        "inst_squeal",
+        "inst_road",
+        "inst_traffic",
+        "inst_park",
+        "inst_water",
+        "inst_wind",
+        "inst_door_open",
+        "inst_door_close",
+        "inst_starter",
+        "inst_crash",
+        "inst_pop",
+        "inst_horn",
+        "inst_bird_sparrow",
+        "inst_bird_warbler",
+        "inst_bird_tit",
+        "inst_pigeon",
+        "inst_far_horn",
+        "inst_siren",
+        "inst_jet",
+        "inst_stall",
+        "inst_boom",
+        "inst_fire",
+        "inst_punch_jab",
+        "inst_punch_hook",
+        "inst_punch_kick",
+        "inst_people_man_a_ow",
+        "inst_people_man_a_ugh",
+        "inst_people_man_a_agh",
+        "inst_people_man_a_down",
+        "inst_people_man_a_scream",
+        "inst_people_man_a_help",
+        "inst_people_man_b_ow",
+        "inst_people_man_b_ugh",
+        "inst_people_man_b_agh",
+        "inst_people_man_b_down",
+        "inst_people_man_b_scream",
+        "inst_people_man_b_help",
+        "inst_people_woman_a_ow",
+        "inst_people_woman_a_ugh",
+        "inst_people_woman_a_agh",
+        "inst_people_woman_a_down",
+        "inst_people_woman_a_scream",
+        "inst_people_woman_a_help",
+        "inst_people_woman_b_ow",
+        "inst_people_woman_b_ugh",
+        "inst_people_woman_b_agh",
+        "inst_people_woman_b_down",
+        "inst_people_woman_b_scream",
+        "inst_people_woman_b_help",
+        "inst_duel_cut_light",
+        "inst_duel_cut_heavy",
+        "inst_duel_spin",
+        "inst_duel_clash",
+        "inst_duel_parry",
+        "inst_duel_flesh",
+        "inst_duel_flesh_heavy",
+        "inst_duel_gore",
+        "inst_duel_fall",
+        "inst_duel_scrape",
+        "inst_duel_ring",
+        "inst_duel_cut_light_b",
+        "inst_duel_cut_heavy_b",
+        "inst_duel_clash_b",
+        "inst_duel_flesh_b",
+        "inst_duel_flesh_heavy_b",
+        "inst_duel_gore_b",
+        "inst_duel_crack",
+        "inst_splat"
+    ]
+}

@@ -1,7 +1,7 @@
 # Nordic countries: shared patterns (NO, SE, FI, DK, IS, FO, GL, Åland)
 
 Vienna-style sign shapes apply (`europe_vienna_signs.md`); this page holds what the Nordic countries share and
-where they split. = general field knowledge, not spelled out by a source below.
+where they split. Some details are general field knowledge, not spelled out by a source below.
 
 ## Scripts and letters
 

@@ -1,7 +1,7 @@
 # Benelux: NL, BE, LU shared patterns
 
 Road signs, EU plates and generic furniture are in `europe_vienna_signs.md`. Country pages (`NL.md`, `BE.md`, `LU.md`)
-hold the differences. marks general field knowledge that no fetched source spells out.
+hold the differences. Some details are general field knowledge that no fetched source spells out.
 
 ## What all three share
 

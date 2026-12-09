@@ -1,8 +1,69 @@
 diff --git a/src/engine/surface_collision.c b/src/engine/surface_collision.c
-index 741307b..022fbf9 100644
+index 741307b..8d729a7 100644
 --- a/src/engine/surface_collision.c
 +++ b/src/engine/surface_collision.c
-@@ -289,9 +289,10 @@ static struct Surface *find_ceil_from_list(struct SurfaceNode *surfaceNode, s32
+@@ -21,10 +21,11 @@ static s32 find_wall_collisions_from_list(struct SurfaceNode *surfaceNode,
+     register struct Surface *surf;
+     register f32 offset;
+     register f32 radius = data->radius;
+-    register f32 x = data->x;
++    register f32 qx = data->x;
+     register f32 y = data->y + data->offsetY;
+-    register f32 z = data->z;
+-    register f32 px, pz;
++    register f32 qz = data->z;
++    register f32 x, z, px, pz;
++    const s32 *pend;
+     register f32 w1, w2, w3;
+     register f32 y1, y2, y3;
+     s32 numCols = 0;
+@@ -38,6 +39,10 @@ static s32 find_wall_collisions_from_list(struct SurfaceNode *surfaceNode,
+     while (surfaceNode != NULL) {
+         surf = surfaceNode->surface;
+         surfaceNode = surfaceNode->next;
++        x = qx, z = qz; // (vanilla's point: read once, before any push)
++        if ((pend = e64_pend(surf)) != NULL) { // Earth 64: a world surface's pending shift
++            x += pend[0], z += pend[1];
++        }
+ 
+         // Exclude a large number of walls immediately to optimize.
+         if (y < surf->lowerY || y > surf->upperY) {
+@@ -199,8 +204,8 @@ s32 find_wall_collisions(struct WallCollisionData *colData) {
+ 
+     // World (level) consists of a 16x16 grid. Find where the collision is on
+     // the grid (round toward -inf)
+-    cellX = ((x + LEVEL_BOUNDARY_MAX) / CELL_SIZE) & NUM_CELLS_INDEX;
+-    cellZ = ((z + LEVEL_BOUNDARY_MAX) / CELL_SIZE) & NUM_CELLS_INDEX;
++    cellX = ((x + LEVEL_BOUNDARY_MAX) / CELL_SIZE + gCellOffX) & NUM_CELLS_INDEX; // Earth 64: + the world frame's cell offset
++    cellZ = ((z + LEVEL_BOUNDARY_MAX) / CELL_SIZE + gCellOffZ) & NUM_CELLS_INDEX;
+ 
+     // Check for surfaces belonging to objects.
+     node = gDynamicSurfacePartition[cellZ][cellX][SPATIAL_PARTITION_WALLS].next;
+@@ -223,9 +228,11 @@ s32 find_wall_collisions(struct WallCollisionData *colData) {
+ /**
+  * Iterate through the list of ceilings and find the first ceiling over a given point.
+  */
+-static struct Surface *find_ceil_from_list(struct SurfaceNode *surfaceNode, s32 x, s32 y, s32 z, f32 *pheight) {
++static struct Surface *find_ceil_from_list(struct SurfaceNode *surfaceNode, s32 qx, s32 y, s32 qz, f32 *pheight) {
+     register struct Surface *surf;
+     register s32 x1, z1, x2, z2, x3, z3;
++    s32 x, z;
++    const s32 *pend;
+     struct Surface *ceil = NULL;
+ 
+     ceil = NULL;
+@@ -234,6 +241,10 @@ static struct Surface *find_ceil_from_list(struct SurfaceNode *surfaceNode, s32
+     while (surfaceNode != NULL) {
+         surf = surfaceNode->surface;
+         surfaceNode = surfaceNode->next;
++        x = qx, z = qz;
++        if ((pend = e64_pend(surf)) != NULL) { // Earth 64: a world surface's pending shift
++            x += pend[0], z += pend[1];
++        }
+ 
+         x1 = surf->vertex1[0];
+         z1 = surf->vertex1[2];
+@@ -289,9 +300,10 @@ static struct Surface *find_ceil_from_list(struct SurfaceNode *surfaceNode, s32
                  continue;
              }
  
@@ -16,7 +77,55 @@ index 741307b..022fbf9 100644
          }
      }
  
-@@ -460,9 +461,10 @@ static struct Surface *find_floor_from_list(struct SurfaceNode *surfaceNode, s32
+@@ -329,8 +341,8 @@ f32 find_ceil(f32 posX, f32 posY, f32 posZ, struct Surface **pceil) {
+     }
+ 
+     // Each level is split into cells to limit load, find the appropriate cell.
+-    cellX = ((x + LEVEL_BOUNDARY_MAX) / CELL_SIZE) & NUM_CELLS_INDEX;
+-    cellZ = ((z + LEVEL_BOUNDARY_MAX) / CELL_SIZE) & NUM_CELLS_INDEX;
++    cellX = ((x + LEVEL_BOUNDARY_MAX) / CELL_SIZE + gCellOffX) & NUM_CELLS_INDEX; // Earth 64: + the world frame's cell offset
++    cellZ = ((z + LEVEL_BOUNDARY_MAX) / CELL_SIZE + gCellOffZ) & NUM_CELLS_INDEX;
+ 
+     // Check for surfaces belonging to objects.
+     surfaceList = gDynamicSurfacePartition[cellZ][cellX][SPATIAL_PARTITION_CEILS].next;
+@@ -389,6 +401,12 @@ f32 find_floor_height_and_data(f32 xPos, f32 yPos, f32 zPos, struct FloorGeometr
+         sFloorGeo.normalY = floor->normal.y;
+         sFloorGeo.normalZ = floor->normal.z;
+         sFloorGeo.originOffset = floor->originOffset;
++        {
++            const s32 *pend = e64_pend(floor); // Earth 64: the plane where the surface really is
++            if (pend != NULL) {
++                sFloorGeo.originOffset += floor->normal.x * pend[0] + floor->normal.z * pend[1];
++            }
++        }
+ 
+         *floorGeo = &sFloorGeo;
+     }
+@@ -398,9 +416,11 @@ f32 find_floor_height_and_data(f32 xPos, f32 yPos, f32 zPos, struct FloorGeometr
+ /**
+  * Iterate through the list of floors and find the first floor under a given point.
+  */
+-static struct Surface *find_floor_from_list(struct SurfaceNode *surfaceNode, s32 x, s32 y, s32 z, f32 *pheight) {
++static struct Surface *find_floor_from_list(struct SurfaceNode *surfaceNode, s32 qx, s32 y, s32 qz, f32 *pheight) {
+     register struct Surface *surf;
+     register s32 x1, z1, x2, z2, x3, z3;
++    s32 x, z;
++    const s32 *pend;
+     f32 nx, ny, nz;
+     f32 oo;
+     f32 height;
+@@ -410,6 +430,10 @@ static struct Surface *find_floor_from_list(struct SurfaceNode *surfaceNode, s32
+     while (surfaceNode != NULL) {
+         surf = surfaceNode->surface;
+         surfaceNode = surfaceNode->next;
++        x = qx, z = qz;
++        if ((pend = e64_pend(surf)) != NULL) { // Earth 64: a world surface's pending shift
++            x += pend[0], z += pend[1];
++        }
+ 
+         x1 = surf->vertex1[0];
+         z1 = surf->vertex1[2];
+@@ -460,9 +484,10 @@ static struct Surface *find_floor_from_list(struct SurfaceNode *surfaceNode, s32
              continue;
          }
  
@@ -30,3 +139,119 @@ index 741307b..022fbf9 100644
      }
  
      //! (Surface Cucking) Since only the first floor is returned and not the highest,
+@@ -496,8 +521,8 @@ f32 unused_find_dynamic_floor(f32 xPos, f32 yPos, f32 zPos, struct Surface **pfl
+     TerrainData z = (TerrainData) zPos;
+ 
+     // Each level is split into cells to limit load, find the appropriate cell.
+-    s16 cellX = ((x + LEVEL_BOUNDARY_MAX) / CELL_SIZE) & NUM_CELLS_INDEX;
+-    s16 cellZ = ((z + LEVEL_BOUNDARY_MAX) / CELL_SIZE) & NUM_CELLS_INDEX;
++    s16 cellX = ((x + LEVEL_BOUNDARY_MAX) / CELL_SIZE + gCellOffX) & NUM_CELLS_INDEX; // Earth 64: + the world frame's cell offset
++    s16 cellZ = ((z + LEVEL_BOUNDARY_MAX) / CELL_SIZE + gCellOffZ) & NUM_CELLS_INDEX;
+ 
+     surfaceList = gDynamicSurfacePartition[cellZ][cellX][SPATIAL_PARTITION_FLOORS].next;
+     floor = find_floor_from_list(surfaceList, x, y, z, &floorHeight);
+@@ -510,7 +535,40 @@ f32 unused_find_dynamic_floor(f32 xPos, f32 yPos, f32 zPos, struct Surface **pfl
+ /**
+  * Find the highest floor under a given position and return the height.
+  */
++/* (Earth 64, tests) all find_floor calls so far and their osGetCount ticks (ares_plane_fps.py: per frame); the calls
++   the memo answered */
++u32 gE64FloorCalls, gE64FloorTicks, gE64FloorMemoHits;
++
++/* Earth 64: the static floor memo. find_floor's answer from the level's static surfaces depends only on the point
++   (its integer x, y, z) and the static grid, so the answers are kept per point until the grid changes: every change
++   to gStaticSurfacePartition (a level's load, a world's region linked or unlinked, a rebase of its frame) bumps
++   gE64StaticGen. A world surface whose rebase shift is pending answers as if it had moved (e64_pend), so the shifts
++   change no answer. Dynamic surfaces (objects' collision, rebuilt every frame) are always asked. */
++#define FLOOR_MEMO 128
++struct FloorMemo {
++    s16 x, y, z;
++    u32 gen;
++    struct Surface *floor;
++    f32 height;
++};
++static struct FloorMemo sFloorMemo[FLOOR_MEMO];
++u32 gE64StaticGen = 1;
++
++static inline u32 floor_memo_slot(s32 x, s32 y, s32 z) {
++    return ((u32) (x * 73856093) ^ (u32) (y * 19349663) ^ (u32) (z * 83492791)) >> 25; // (7 bits: FLOOR_MEMO)
++}
++extern u32 osGetCount(void);
++static f32 find_floor_(f32 xPos, f32 yPos, f32 zPos, struct Surface **pfloor);
++
+ f32 find_floor(f32 xPos, f32 yPos, f32 zPos, struct Surface **pfloor) {
++    u32 t0 = osGetCount();
++    f32 h = find_floor_(xPos, yPos, zPos, pfloor);
++    gE64FloorTicks += osGetCount() - t0;
++    gE64FloorCalls++;
++    return h;
++}
++
++static f32 find_floor_(f32 xPos, f32 yPos, f32 zPos, struct Surface **pfloor) {
+     s16 cellZ, cellX;
+ 
+     struct Surface *floor, *dynamicFloor;
+@@ -536,8 +594,8 @@ f32 find_floor(f32 xPos, f32 yPos, f32 zPos, struct Surface **pfloor) {
+     }
+ 
+     // Each level is split into cells to limit load, find the appropriate cell.
+-    cellX = ((x + LEVEL_BOUNDARY_MAX) / CELL_SIZE) & NUM_CELLS_INDEX;
+-    cellZ = ((z + LEVEL_BOUNDARY_MAX) / CELL_SIZE) & NUM_CELLS_INDEX;
++    cellX = ((x + LEVEL_BOUNDARY_MAX) / CELL_SIZE + gCellOffX) & NUM_CELLS_INDEX; // Earth 64: + the world frame's cell offset
++    cellZ = ((z + LEVEL_BOUNDARY_MAX) / CELL_SIZE + gCellOffZ) & NUM_CELLS_INDEX;
+ 
+     // Check for surfaces belonging to objects.
+     surfaceList = gDynamicSurfacePartition[cellZ][cellX][SPATIAL_PARTITION_FLOORS].next;
+@@ -545,20 +603,34 @@ f32 find_floor(f32 xPos, f32 yPos, f32 zPos, struct Surface **pfloor) {
+ 
+     // Check for surfaces that are a part of level geometry.
+     surfaceList = gStaticSurfacePartition[cellZ][cellX][SPATIAL_PARTITION_FLOORS].next;
+-    floor = find_floor_from_list(surfaceList, x, y, z, &height);
+ 
+     // To prevent the Merry-Go-Round room from loading when Mario passes above the hole that leads
+     // there, SURFACE_INTANGIBLE is used. This prevent the wrong room from loading, but can also allow
+     // Mario to pass through.
+     if (!gFindFloorIncludeSurfaceIntangible) {
+-        //! (BBH Crash) Most NULL checking is done by checking the height of the floor returned
+-        //  instead of checking directly for a NULL floor. If this check returns a NULL floor
+-        //  (happens when there is no floor under the SURFACE_INTANGIBLE floor) but returns the height
+-        //  of the SURFACE_INTANGIBLE floor instead of the typical -11000 returned for a NULL floor.
+-        if (floor != NULL && floor->type == SURFACE_INTANGIBLE) {
+-            floor = find_floor_from_list(surfaceList, x, (s32)(height - 200.0f), z, &height);
++        // Earth 64: the static answer of a point asked before, while the static grid is unchanged (shadows of
++        // objects standing still ask the same points every frame; a list scan is ~100 us in a city cell)
++        struct FloorMemo *mm = &sFloorMemo[floor_memo_slot(x, y, z)];
++        if (mm->gen == gE64StaticGen && mm->x == x && mm->y == y && mm->z == z) {
++            floor = mm->floor;
++            height = mm->height;
++            gE64FloorMemoHits++;
++        } else {
++            floor = find_floor_from_list(surfaceList, x, y, z, &height);
++            //! (BBH Crash) Most NULL checking is done by checking the height of the floor returned
++            //  instead of checking directly for a NULL floor. If this check returns a NULL floor
++            //  (happens when there is no floor under the SURFACE_INTANGIBLE floor) but returns the height
++            //  of the SURFACE_INTANGIBLE floor instead of the typical -11000 returned for a NULL floor.
++            if (floor != NULL && floor->type == SURFACE_INTANGIBLE) {
++                floor = find_floor_from_list(surfaceList, x, (s32)(height - 200.0f), z, &height);
++            }
++            mm->gen = gE64StaticGen;
++            mm->x = x, mm->y = y, mm->z = z;
++            mm->floor = floor;
++            mm->height = height;
+         }
+     } else {
++        floor = find_floor_from_list(surfaceList, x, y, z, &height);
+         // To prevent accidentally leaving the floor tangible, stop checking for it.
+         gFindFloorIncludeSurfaceIntangible = FALSE;
+     }
+@@ -688,8 +760,8 @@ void debug_surface_list_info(f32 xPos, f32 zPos) {
+     s32 numWalls = 0;
+     s32 numCeils = 0;
+ 
+-    s32 cellX = (xPos + LEVEL_BOUNDARY_MAX) / CELL_SIZE;
+-    s32 cellZ = (zPos + LEVEL_BOUNDARY_MAX) / CELL_SIZE;
++    s32 cellX = (xPos + LEVEL_BOUNDARY_MAX) / CELL_SIZE + gCellOffX;
++    s32 cellZ = (zPos + LEVEL_BOUNDARY_MAX) / CELL_SIZE + gCellOffZ;
+ 
+     list = gStaticSurfacePartition[cellZ & NUM_CELLS_INDEX][cellX & NUM_CELLS_INDEX][SPATIAL_PARTITION_FLOORS].next;
+     numFloors += surface_list_length(list);

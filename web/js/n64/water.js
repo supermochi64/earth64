@@ -237,13 +237,15 @@ export function buildWater(scene, P, ctx) {
     for (let gz = Math.floor(lz0 / step) * step; gz < lz1; gz += step) for (let gx = Math.floor(lx0 / step) * step; gx < lx1; gx += step) {
       const cx = gx + step / 2, cz = gz + step / 2;
       // (texture coordinates relative to whole periods at the chunk's centre: in s10.5 range, seamless)
-      const [s0, t0] = stOf(cx, cz).map((v) => Math.floor(v / PERIOD) * PERIOD);
-      const vert = (x, z, c) => { const [s, t] = stOf(x, z); return V(x, L.level, z, s - s0, t - t0, c[0], c[1], c[2], 255); };
+      // (re-centred per piece, in whole periods: still seamless, and big chunks at coarse scales stay in range)
+      const vert = (x, z, c, s0, t0) => { const [s, t] = stOf(x, z); return V(x, L.level, z, s - s0, t - t0, c[0], c[1], c[2], 255); };
       const cname = `w_${chunkOf(cx, cz)}`, wname = `wf_${chunkOf(cx, cz)}`;
       const emitPoly = (poly, far) => {
+        const pcx = poly.reduce((a, p) => a + p[0], 0) / poly.length, pcz = poly.reduce((a, p) => a + p[1], 0) / poly.length;
+        const [s0, t0] = stOf(pcx, pcz).map((v) => Math.round(v / PERIOD) * PERIOD);
         const vs = poly.map(([x, z]) => {
           const xr = Math.round(x), zr = Math.round(z), c = colAt(xr, zr);
-          return far ? V(xr, L.level, zr, 0, 0, c[0] * 0.8 + look.deep[0] * 0.2 + 10, c[1] * 0.8 + look.deep[1] * 0.2 + 10, c[2] * 0.8 + look.deep[2] * 0.2 + 10, 255) : vert(xr, zr, c);
+          return far ? V(xr, L.level, zr, 0, 0, c[0] * 0.8 + look.deep[0] * 0.2 + 10, c[1] * 0.8 + look.deep[1] * 0.2 + 10, c[2] * 0.8 + look.deep[2] * 0.2 + 10, 255) : vert(xr, zr, c, s0, t0);
         });
         for (let k = 1; k + 1 < vs.length; k++) {
           const t = facingV([vs[0], vs[k], vs[k + 1]], [0, 1, 0]);
@@ -267,7 +269,8 @@ export function buildWater(scene, P, ctx) {
         const shore = crosses(x0, z0, x1, z1);
         if (!shore && !L.mask(mx, mz)) return;
         const lim = far ? step / 2 : minCell * 1.5;
-        if (size > lim && (shore || (!far && L.sampleDist(mx, mz) < size * 0.6 + grad * 0.5))) {
+        // (and open water too big for s10.5 texture coordinates: < ~1100 texels across (rotated by the flow: half the diagonal plus half a period < 1023), e.g. worlds at a coarser scale)
+        if (size > lim && (shore || (!far && (L.sampleDist(mx, mz) < size * 0.6 + grad * 0.5 || (size * TEX) / rep > 1100)))) {
           cell(x0, z0, mx, mz, far); cell(mx, z0, x1, mz, far); cell(x0, mz, mx, z1, far); cell(mx, mz, x1, z1, far);
           return;
         }
@@ -290,7 +293,7 @@ export function buildWater(scene, P, ctx) {
         const mx = (a[0] + b[0]) / 2 - ox * 100, mz = (a[1] + b[1]) / 2 - oz * 100;
         const [s0, t0] = stOf(mx, mz).map((v) => Math.floor(v / PERIOD) * PERIOD);
         // (split along the edge so the texture coordinates stay in range)
-        const n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 1600));
+        const n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / Math.min(1600, rep * 10)));
         for (let k = 0; k < n; k++) {
           const f0 = k / n, f1 = (k + 1) / n;
           const p0 = [a[0] + (b[0] - a[0]) * f0, a[1] + (b[1] - a[1]) * f0], p1 = [a[0] + (b[0] - a[0]) * f1, a[1] + (b[1] - a[1]) * f1];
@@ -298,7 +301,7 @@ export function buildWater(scene, P, ctx) {
             const d0 = (APRON * r) / 4, d1 = (APRON * (r + 1)) / 4;
             const pts4 = [[p0[0] + ox * d0, p0[1] + oz * d0], [p1[0] + ox * d0, p1[1] + oz * d0], [p1[0] + ox * d1, p1[1] + oz * d1], [p0[0] + ox * d1, p0[1] + oz * d1]];
             const cc = (p) => { const inn = [p[0] - ox * 60, p[1] - oz * 60]; return colAt(Math.round(inn[0]), Math.round(inn[1])).map((v, k2) => v + (look.deep[k2] - v) * Math.min(1, (Math.abs(p[0] * ox + p[1] * oz) - (ox ? HX : HZ)) / (12 * U))); };
-            const [cs, ct] = stOf((p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2).map((v) => Math.floor(v / PERIOD) * PERIOD);
+            const [cs, ct] = stOf((pts4[0][0] + pts4[2][0]) / 2, (pts4[0][1] + pts4[2][1]) / 2).map((v) => Math.round(v / PERIOD) * PERIOD); // (each quad's own centre: the apron is 60 m deep)
             const vs = pts4.map((p) => { const [s1, t1] = stOf(p[0], p[1]); const c = cc(p); return V(Math.round(p[0]), L.level, Math.round(p[1]), s1 - cs, t1 - ct, c[0], c[1], c[2], 255); });
             const cname = `w_${chunkOf(mx, mz)}`;
             for (const tri of [[vs[0], vs[1], vs[2]], [vs[0], vs[2], vs[3]]]) { const t = facingV(tri, [0, 1, 0]); if (t) { addTri(cname, LAYER.TRANSPARENT, 0, mk, t); tris++; } }

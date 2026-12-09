@@ -1,0 +1,325 @@
+{
+ "dario": {
+  "jump1": {
+   "take": "jump1_t0.flac"
+  },
+  "jump2": {
+   "take": "jump2_t0.flac"
+  },
+  "jump3": {
+   "take": "jump3_t1.flac"
+  },
+  "hoohoo": {
+   "take": "hoohoo_t0.flac"
+  },
+  "yahoo": {
+   "take": "yahoo_t0.flac"
+  },
+  "waha": {
+   "take": "waha_t1.flac"
+  },
+  "yippee": {
+   "take": "yippee_t0.flac"
+  },
+  "uh": {
+   "take": "uh_c1.flac"
+  },
+  "hrmm": {
+   "take": "hrmm_c2.flac",
+   "fixed": true
+  },
+  "wah2": {
+   "take": "wah2_t0.flac"
+  },
+  "whoa": {
+   "take": "whoa_t1.flac"
+  },
+  "eeuh": {
+   "take": "eeuh_c0.flac"
+  },
+  "attacked": {
+   "take": "attacked_t0.flac",
+   "fixed": true
+  },
+  "ooof": {
+   "take": "uh_t1.flac",
+   "fixed": true
+  },
+  "herewego": {
+   "take": "herewego_t1.flac"
+  },
+  "yawn": {
+   "take": "yawn_c2.flac"
+  },
+  "waaaooow": {
+   "take": "waaaooow_t0.flac",
+   "fixed": true
+  },
+  "haha": {
+   "take": "haha_t0.flac"
+  },
+  "uh2": {
+   "take": "uh2_c1.flac"
+  },
+  "onfire": {
+   "take": "onfire_c2.flac"
+  },
+  "dying": {
+   "take": "dying_c1.flac"
+  },
+  "pant": {
+   "take": "pant_c1.flac"
+  },
+  "cough": {
+   "take": "cough_t0.flac",
+   "fixed": true
+  },
+  "punch1": {
+   "take": "punch1_t1.flac"
+  },
+  "punch2": {
+   "take": "punch2_t0.flac"
+  },
+  "punch3": {
+   "take": "punch3_c0.flac"
+  },
+  "mamamia": {
+   "take": "mamamia_c2.flac"
+  },
+  "groundpound": {
+   "take": "groundpound_t1.flac"
+  },
+  "drowning": {
+   "take": "drowning_c2.flac"
+  },
+  "doh": {
+   "take": "doh_t0.flac"
+  },
+  "gameover": {
+   "take": "gameover_t0.flac"
+  },
+  "twirl": {
+   "take": "twirl_t1.flac"
+  },
+  "tired": {
+   "take": "tired_c2.flac"
+  }
+ },
+ "trump": {
+  "jump1": {
+   "take": "jump1_t1.flac",
+   "fixed": true
+  },
+  "jump2": {
+   "take": "jump2_t1.flac"
+  },
+  "jump3": {
+   "take": "jump3_c2.flac"
+  },
+  "hoohoo": {
+   "take": "hoohoo_t0.flac"
+  },
+  "yahoo": {
+   "take": "yahoo_t1.flac"
+  },
+  "waha": {
+   "take": "waha_c2.flac"
+  },
+  "yippee": {
+   "take": "yippee_t1.flac"
+  },
+  "uh": {
+   "take": "uh_t1.flac"
+  },
+  "hrmm": {
+   "take": "hrmm_t1.flac",
+   "fixed": true
+  },
+  "wah2": {
+   "take": "wah2_t0.flac"
+  },
+  "whoa": {
+   "take": "whoa_t0.flac"
+  },
+  "eeuh": {
+   "take": "eeuh_t1.flac",
+   "fixed": true
+  },
+  "attacked": {
+   "take": "attacked_t0.flac"
+  },
+  "ooof": {
+   "take": "ooof_c1.flac"
+  },
+  "herewego": {
+   "take": "herewego_t1.flac"
+  },
+  "yawn": {
+   "take": "yawn_t0.flac"
+  },
+  "waaaooow": {
+   "take": "waaaooow_t1.flac"
+  },
+  "haha": {
+   "take": "haha_c2.flac"
+  },
+  "uh2": {
+   "take": "uh2_t0.flac"
+  },
+  "onfire": {
+   "take": "onfire_t1.flac"
+  },
+  "dying": {
+   "take": "dying_t1.flac"
+  },
+  "pant": {
+   "take": "pant_c1.flac"
+  },
+  "cough": {
+   "take": "cough_t0.flac"
+  },
+  "punch1": {
+   "take": "punch1_t0.flac"
+  },
+  "punch2": {
+   "take": "punch2_t1.flac"
+  },
+  "punch3": {
+   "take": "punch3_t1.flac"
+  },
+  "mamamia": {
+   "take": "mamamia_t1.flac"
+  },
+  "groundpound": {
+   "take": "groundpound_t1.flac",
+   "cut": [
+    0,
+    0.5
+   ],
+   "fixed": true
+  },
+  "drowning": {
+   "take": "drowning_c2.flac"
+  },
+  "doh": {
+   "take": "doh_t1.flac"
+  },
+  "gameover": {
+   "take": "gameover_t0.flac"
+  },
+  "twirl": {
+   "take": "twirl_t1.flac",
+   "cut": [
+    0,
+    0.65
+   ],
+   "fixed": true
+  },
+  "tired": {
+   "take": "tired_t0.flac"
+  }
+ },
+ "elon": {
+  "jump1": {
+   "take": "jump1_t1.flac"
+  },
+  "jump2": {
+   "take": "jump2_t1.flac"
+  },
+  "jump3": {
+   "take": "jump3_t1.flac"
+  },
+  "hoohoo": {
+   "take": "hoohoo_t1.flac"
+  },
+  "yahoo": {
+   "take": "yahoo_t0.flac"
+  },
+  "waha": {
+   "take": "waha_t1.flac"
+  },
+  "yippee": {
+   "take": "yippee_t0.flac"
+  },
+  "uh": {
+   "take": "uh_t1.flac"
+  },
+  "hrmm": {
+   "take": "hrmm_c1.flac"
+  },
+  "wah2": {
+   "take": "wah2_t0.flac"
+  },
+  "whoa": {
+   "take": "whoa_t0.flac"
+  },
+  "eeuh": {
+   "take": "eeuh_c1.flac"
+  },
+  "attacked": {
+   "take": "attacked_t1.flac"
+  },
+  "ooof": {
+   "take": "ooof_c2.flac"
+  },
+  "herewego": {
+   "take": "herewego_c1.flac"
+  },
+  "yawn": {
+   "take": "yawn_c2.flac"
+  },
+  "waaaooow": {
+   "take": "waaaooow_t1.flac"
+  },
+  "haha": {
+   "take": "haha_c2.flac"
+  },
+  "uh2": {
+   "take": "uh2_t0.flac"
+  },
+  "onfire": {
+   "take": "onfire_t1.flac"
+  },
+  "dying": {
+   "take": "dying_c0.flac"
+  },
+  "pant": {
+   "take": "pant_t1.flac"
+  },
+  "cough": {
+   "take": "cough_c2.flac"
+  },
+  "punch1": {
+   "take": "punch1_t0.flac",
+   "fixed": true
+  },
+  "punch2": {
+   "take": "punch2_t0.flac"
+  },
+  "punch3": {
+   "take": "punch3_c2.flac"
+  },
+  "mamamia": {
+   "take": "mamamia_t0.flac"
+  },
+  "groundpound": {
+   "take": "groundpound_c2.flac",
+   "fixed": true
+  },
+  "drowning": {
+   "take": "drowning_t0.flac"
+  },
+  "doh": {
+   "take": "doh_t0.flac"
+  },
+  "gameover": {
+   "take": "gameover_t0.flac"
+  },
+  "twirl": {
+   "take": "twirl_c0.flac"
+  },
+  "tired": {
+   "take": "tired_c2.flac"
+  }
+ }
+}

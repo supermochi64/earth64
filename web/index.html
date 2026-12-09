@@ -41,12 +41,12 @@
     <div class="panel-scroll">
       <header class="intro">
         <h1>Any place on Earth as a Super&nbsp;Mario&nbsp;64 level</h1>
-        <p>Mark an area on the map. Earth&nbsp;64 builds its buildings, streets, trees and terrain into a ROM that plays in any N64 emulator. Mario moves exactly like in the original, and there are cars to drive.</p>
+        <p>Mark an area on the map. Earth&nbsp;64 builds its buildings, streets, trees and terrain into a ROM that plays in any N64 emulator. Mario moves exactly like in the original, there are cars to drive and a jet to fly, and you can play as Mario, Dario, Trump or Elon.</p>
       </header>
 
       <section class="card" id="area-card">
         <h2><span class="num">1</span> Area</h2>
-        <div id="area-size" class="area-size">—</div>
+        <div id="area-size" class="area-size"> - </div>
         <div id="area-scale" class="area-scale"></div>
         <div id="area-warning" class="warning" hidden></div>
       </section>
@@ -57,7 +57,7 @@
         <div class="field"><span>Scale</span>
           <div class="seg" id="opt-scale" role="radiogroup">
             <button data-v="auto" class="on" role="radio" aria-checked="true" title="Real size when the area fits (up to ~300 m), otherwise shrunk to fit">Auto</button>
-            <button data-v="real" role="radio" aria-checked="false" title="Real size: Mario is 1.6 m tall (areas up to 300 m)">Real 1:1</button>
+            <button data-v="real" role="radio" aria-checked="false" title="Real size: Mario is 1.6 m tall. Areas over 300 m (up to 1.6 km) become a seamless world that streams in as he moves">Real 1:1</button>
             <button data-v="fit" role="radio" aria-checked="false" title="Scale the area to fill the whole level">Fit</button>
           </div>
         </div>
@@ -66,19 +66,14 @@
           <label class="toggle"><input type="checkbox" id="opt-coins" checked><span class="sw"></span>Coins &amp; a star</label>
         </div>
         <label class="field"><span>Music</span>
-          <select id="opt-music">
-            <option value="0">Default</option>
-            <option value="3">Bob-omb Battlefield</option>
-            <option value="17">Koopa Road</option>
-            <option value="9">Slider</option>
-            <option value="8">Snow Mountain</option>
-            <option value="5">Dire, Dire Docks</option>
-            <option value="12">Hazy Maze Cave</option>
-            <option value="6">Lethal Lava Land</option>
-            <option value="10">Big Boo's Haunt</option>
-            <option value="4">Inside the Castle</option>
-            <option value="19">Merry-Go-Round</option>
-            <option value="14">Wing Cap</option>
+          <select id="opt-music" title="The level's background music: Earth 64's own theme or any Super Mario 64 song"><!-- filled from web/js/n64/music.js --></select>
+        </label>
+        <label class="field" title="Who the game starts with. Every character can be picked again on the select screen after the logo, or from the pause menu"><span>Character</span>
+          <select id="opt-character">
+            <option value="mario">Mario</option>
+            <option value="dario">Dario</option>
+            <option value="trump">Trump</option>
+            <option value="elon">Elon</option>
           </select>
         </label>
       </section>
@@ -112,7 +107,7 @@
           </div>
           <a id="dl-rom" class="primary big" download>Download .z64</a>
           <a id="dl-bps" class="link small" download>Download the .bps patch instead</a>
-          <p class="fine">Open the .z64 in any N64 emulator (Project64, simple64, RMG, ares, mupen64plus, RetroArch). Walk up to a car and press B to drive. The .bps applies to an unmodified Super Mario 64 (USA) ROM, the way romhacking.com shares hacks.</p>
+          <p class="fine">Open the .z64 in any N64 emulator (Project64, simple64, RMG, ares, mupen64plus, RetroArch). Pick your character after the logo (or later from the pause menu). Walk up to a car and press B to drive; press L to call the jet (A/B throttle, C-up cockpit view, Z gets out). The .bps applies to an unmodified Super Mario 64 (USA) ROM, the way romhacking.com shares hacks.</p>
           <div id="result-warning" class="warning" hidden></div>
         </div>
         <div id="error" class="warning" hidden></div>

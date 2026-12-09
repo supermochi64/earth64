@@ -1,0 +1,19 @@
+diff --git a/include/seq_ids.h b/include/seq_ids.h
+index 8166de6..a5d8011 100644
+--- a/include/seq_ids.h
++++ b/include/seq_ids.h
+@@ -44,6 +44,14 @@ enum SeqId {
+     SEQ_EVENT_CUTSCENE_ENDING,        // 0x20
+     SEQ_MENU_FILE_SELECT,             // 0x21
+     SEQ_EVENT_CUTSCENE_LAKITU,        // 0x22 (not in JP)
++    SEQ_E64_THEME,                    // 0x23 Earth 64: the level's own theme (tools/music/theme.mjs, credits bank)
++    SEQ_E64_LODGE,                    // 0x24 the temple's lodge (tools/music/lodge.mjs)
++    SEQ_E64_PARTY,                    // 0x25 the temple's nightclub (tools/music/party.mjs)
++    SEQ_E64_WING,                     // 0x26 the temple's surveillance wing (tools/music/wing.mjs)
++    SEQ_E64_STAIR,                    // 0x27 the temple's stair and Moloch's pit before the fight (tools/music/stair.mjs)
++    SEQ_E64_MOLOCH,                   // 0x28 the boss fight (tools/music/moloch.mjs)
++    SEQ_E64_MOLOCH_FINAL,             // 0x29 the boss fight's last phase
++    SEQ_E64_PARTY_FIGHT,              // 0x2A the party's masquerade sword fight (tools/music/party_fight.mjs)
+     SEQ_COUNT
+ };
+ 

@@ -1,7 +1,7 @@
 # San Marino (SM)
 
 Compact page. San Marino looks like the hills of Emilia-Romagna and the Marche; for everyday Italian street detail use an
-Italian page when it exists. marks general field knowledge that no fetched source spells out.
+Italian page when it exists. Some details are general field knowledge that no fetched source spells out.
 
 ## 1. Languages and scripts on the street
 

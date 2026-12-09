@@ -150,3 +150,9 @@ ares with a drivable car 4.5 m in front of the camera (Stephansplatz): 30 fps, R
 (car: in, drive, ramp, building crash, out).
 Gotcha: the transition from a plain section to a wheel-well section folds a little (a dark sliver at the arch's front
 edge); more sections round the arches would smooth it.
+
+## The HUD while driving
+
+The speedometer, the "B Get in" / "Z Get out" prompts and the restyled counters: see `hud.md` (e64_hud.c).
+`e64_car_hud()` only hands the car's speed, gear (shifts at 32 / 62 units a frame, as the engine sound), revs and
+braking to `e64_hud_drive()`; `hudFrames` (0x80) still counts the frames it showed something (tests/base/test_car.py).

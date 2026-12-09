@@ -1,0 +1,39 @@
+diff --git a/src/audio/playback.c b/src/audio/playback.c
+index 333d084..fa41f58 100644
+--- a/src/audio/playback.c
++++ b/src/audio/playback.c
+@@ -855,7 +855,6 @@ s32 build_synthetic_wave(struct Note *note, struct SequenceChannelLayer *seqLaye
+ #else
+ void build_synthetic_wave(struct Note *note, struct SequenceChannelLayer *seqLayer) {
+     s32 i;
+-    s32 j;
+     s32 pos;
+     s32 stepSize;
+     s32 offset;
+@@ -891,18 +890,14 @@ void build_synthetic_wave(struct Note *note, struct SequenceChannelLayer *seqLay
+         note->synthesisBuffers->samples[i] = gWaveSamples[seqLayer->seqChannel->instOrWave - 0x80][pos];
+     }
+ 
+-    // Repeat sample
+-    for (offset = note->sampleCount; offset < 0x40; offset += note->sampleCount) {
+-        lim = note->sampleCount;
+-        if (offset < 0 || offset > 0) {
+-            for (j = 0; j < lim; j++) {
+-                note->synthesisBuffers->samples[offset + j] = note->synthesisBuffers->samples[j];
+-            }
+-        } else {
+-            for (j = 0; j < lim; j++) {
+-                note->synthesisBuffers->samples[offset + j] = note->synthesisBuffers->samples[j];
+-            }
+-        }
++    // Repeat sample. Earth 64: one plain copy instead of the decomp's matching loop. GCC compiled that loop's
++    // impossible sampleCount == 0 arms into self-loops (bnez v0, . / b .), and Project64 3.0.1's recompiler stops
++    // with "Fatal Error: Stopping emulation" (x86RecompilerOps.cpp SyncRegState, advanced block linking, its
++    // default) the first time it compiles this function: the first synthetic-wave note, e.g. the red coin jingle
++    // (GitHub #1, #5). sampleCount is 64, 32, 16 or 8, a divisor of 0x40: the same samples as before.
++    lim = note->sampleCount;
++    for (offset = lim; offset < 0x40; offset++) {
++        note->synthesisBuffers->samples[offset] = note->synthesisBuffers->samples[offset - lim];
+     }
+ 
+     osWritebackDCache(note->synthesisBuffers->samples, sizeof(note->synthesisBuffers->samples));

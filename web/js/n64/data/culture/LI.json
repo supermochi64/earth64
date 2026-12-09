@@ -19,7 +19,7 @@
     "convention": "vienna", "stop": "STOP", "warning": "triangle", "speedUnit": "kmh",
     "drivingSide": "right", "centreLine": "white", "crosswalk": "zebra",
     "font": "ASTRA-Frutiger since 2003 (one Wikipedia page says SNV: conflicting)",
-    "notes": "Swiss sign system and numbering. Pedestrian crossings follow the Swiss model (observed: yellow). Blue lines disc parking, white paid, yellow-edged disabled bays. Signs to St. Gallen and Chur carry the CH oval."
+    "notes": "Swiss sign system and numbering. Pedestrian crossings follow the Swiss model (yellow). Blue lines disc parking, white paid, yellow-edged disabled bays. Signs to St. Gallen and Chur carry the CH oval."
   },
   "shops": {
     "density": 0.4,

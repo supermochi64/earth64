@@ -2,8 +2,7 @@
 
 Shared basics are in `regions/europe_vienna_signs.md` and `regions/southern_europe.md`. Vocabulary (with Catalan,
 Basque and Galician sets per region), shop names and street names are in `web/js/n64/data/culture/ES.json`.
-Items marked are field knowledge and were not checked against a source, because the web-search
-budget ran out during this round.
+Some items are field knowledge and were not checked against a source.
 
 ## 1. Languages and scripts on the street
 

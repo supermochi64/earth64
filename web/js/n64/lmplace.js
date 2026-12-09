@@ -9,10 +9,13 @@
 // docs/knowledge/engineering/landmarks.md describes the math and the budgets.
 import { makeFrame } from '../geo/proj.js';
 import { signedArea, pointInPolygon, clipRect } from './geom.js';
+import { GROUND_LOWEST, TOP_Y } from './prep.js';
 
 const DEG = Math.PI / 180;
 // units of vertical room for a landmark above the level's lowest ground (see applyLandmarks)
-export const LM_ROOM = 32500;
+// units above the lowest ground a landmark may reach: TOP_Y - GROUND_LOWEST (prep.js sinks the ground as far as the
+// tallest structure needs; it used to stay at -1000, which left 32500: the Empire State Building stood at 72 %)
+export const LM_ROOM = TOP_Y - GROUND_LOWEST;
 const rot = (b) => { const c = Math.cos(b * DEG), s = Math.sin(b * DEG); return (x, z) => [x * c - z * s, x * s + z * c]; };
 const centroid = (r) => { let a = 0, x = 0, z = 0; for (let i = 0; i < r.length; i++) { const p = r[i], q = r[(i + 1) % r.length], c = p[0] * q[1] - q[0] * p[1]; a += c; x += (p[0] + q[0]) * c; z += (p[1] + q[1]) * c; } return Math.abs(a) < 1e-9 ? [r[0][0], r[0][1]] : [x / (3 * a), z / (3 * a)]; };
 const ringArea = (r) => Math.abs(signedArea(r));
@@ -113,10 +116,9 @@ export function applyLandmarks(scene, assets, { log = () => {} } = {}) {
     try {
       const [ax, az] = F.toLocal(A.anchor.lon, A.anchor.lat);
       // too tall for the level's vertical room: scaled down uniformly (never only the height: the proportions are the
-      // landmark), and said so. The room: the lowest ground sits at y -1000 (prep.js), emitLandmark clamps vertices
-      // at 32000 (s16 vertices, chunk boxes, collision): a model may reach y 31500, i.e. 32500 units above the
-      // lowest ground (it used to be 25500, prep.js's terrain budget: the Burj Khalifa stood at 79 % in its 800 m
-      // place, now whole). Above ~16000 units from the eye the fog has it anyway.
+      // landmark), and said so. The room: prep.js sinks the lowest ground as far as GROUND_LOWEST (-28000) when the
+      // tallest structure needs it; emitLandmark clamps vertices at 32000 (s16 vertices, chunk boxes, collision): a
+      // model may reach y 31500, i.e. LM_ROOM = 59500 units above the lowest ground (595 m at real size).
       const mpu = scene.metersPerUnit || Math.max(0.01, Math.max(scene.sizeMeters.w, scene.sizeMeters.h) / 30000);
       let hmin = Infinity; for (const v of scene.ground.heights) if (Number.isFinite(v)) hmin = Math.min(hmin, v);
       const room = LM_ROOM * mpu - Math.max(0, H(ax, az) - (Number.isFinite(hmin) ? hmin : 0));

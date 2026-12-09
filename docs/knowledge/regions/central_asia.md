@@ -1,7 +1,7 @@
 # Central Asia: shared patterns
 
 For KZ, UZ, TM, KG, TJ. The Soviet layer (microrayons, courtyards, kiosks, gas pipes, plates table) is in
-`post_soviet.md`; this page adds what is Central Asian. = general field knowledge not spelled out by a
+`post_soviet.md`; this page adds what is Central Asian. Some details are general field knowledge not spelled out by a
 source here.
 
 ## Language on the street

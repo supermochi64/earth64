@@ -120,7 +120,7 @@ class Harness:
             self.core.ConfigSetParameter(h, b"R4300Emulator", 1, C.byref(C.c_int(int(os.environ["M64_EMU"]))))
         v = C.c_void_p()
         self.core.ConfigOpenSection(b"Video-General", C.byref(v))
-        # (M64_RES=1280x960: the user's play resolution -- texture shimmer in the distance shows there, bugs 2026-10-02)
+        # (M64_RES=1280x960: a common play resolution -- texture shimmer in the distance shows there, bugs 2026-10-02)
         self.core.ConfigSetParameter(v, b"ScreenWidth", 1, C.byref(C.c_int(SCREEN[0])))
         self.core.ConfigSetParameter(v, b"ScreenHeight", 1, C.byref(C.c_int(SCREEN[1])))
         del one

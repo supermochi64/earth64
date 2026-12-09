@@ -15,6 +15,7 @@ import { pointInPolygon } from '../../web/js/n64/geom.js';
 import { synthScene } from './synth_scene.mjs';
 import { composeGround, MAT } from '../../web/js/n64/ground.js';
 import { signTests } from './signs_test.mjs';
+import { lifeTests } from './life_test.mjs';
 import { prepareSigns } from '../../web/js/n64/signs.js';
 
 const args = process.argv.slice(2);
@@ -363,6 +364,11 @@ await test('streaming: pages hold the DLs, vertices and own textures; shared tex
 // ---- ROM pipeline with a stand-in base patch (identity) until web/base exists
 // ---- signs (text.js, culture.js, signs.js)
 await signTests(test);
+await lifeTests(test);
+await test('synthetic level: the life check finds nothing (townsfolk in town, on the ground, apart)', () => {
+  assert.ok(model.life && model.life.stats, 'life built');
+  assert.equal(model.life.stats.check, 0);
+});
 await test('signs: a level with POIs gets lint-clean signs in their own chunks', async () => {
   const sc = synthScene({ size: 300, imagePx: 512 });
   sc.bbox = { south: 48.8700, west: 2.3300, north: 48.8727, east: 2.3341 }; // Paris (the FR test stub)

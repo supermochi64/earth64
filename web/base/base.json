@@ -1,24 +1,31 @@
 {
-  "version": "fedb77bb2002",
+  "version": "fd7d010f5eeb",
   "name": "Earth 64 base ROM",
   "sourceRom": {
     "name": "Super Mario 64 (USA)",
     "size": 8388608,
     "sha1": "9bef1128717f958171a4afac3ed78ee2bb4e86ce"
   },
-  "baseRomSize": 16777216,
-  "baseRomSha1": "3d91402cc3075e3e041969db165a31a51948ae34",
-  "BLOB_ROM": 16777216,
+  "baseRomSize": 11010048,
+  "baseRomSha1": "4c66b666cba54e3be4aa1e12afed96c4e2a80f51",
+  "BLOB_ROM": 11010048,
   "blobSegment": 14,
-  "blobVersion": 3,
+  "blobVersion": 4,
   "blobVersions": [
     1,
     2,
-    3
+    3,
+    4
   ],
+  "worldRegionSize": 8192,
   "pageSegment": 13,
-  "ramBudget": 4650000,
+  "ramBudget": 3646944,
+  "ramBudgetNote": "Replaced in base.json by base/tools/make_base.mjs's honest budget from the built base (pool - 637552 - 417200; docs/knowledge/engineering/page_cache.md); this value is only the fallback of tools that read no base.",
   "ramBudgetRule": "Blob version 2 streams: the chunks' display lists, vertices and own textures live in ROM pages that the base loads into its page cache when they are drawn. What must fit in RAM: totalSize (the blob's RAM part: header, tables, collision data, objects, shared textures, sky) + 48 * surfaceCount + 8 * cellNodes + minPageCache <= ramBudget (cellNodes: per collision triangle, the number of 1024-unit cells its x and z ranges touch, widened by 50 units, as surface_load.c counts them). Everything left of the main pool after the level has loaded becomes the page cache (gE64.cacheSize); a page must not be bigger than it.",
+  "worldRamRule": "Blob version 4 (a seamless world, docs/WORLD_STREAMING.md): totalSize + 25 * (maxDrawBytes + 24 * P + 3 * maxChunks + 3600) (P = maxPages rounded up to a power of two) + 48 * (maxWindowSurfaces + 9 * 256) + 10 * (maxWindowNodes + 7680) + maxColBytes + 16 * maxWindowObjects + objectTotal / 8 + 4096 + minPageCache <= ramBudget.",
+  "worldMaxWaterPerRegion": 16,
+  "worldMaxCarsPerWindow": 16,
+  "worldMaxObjectsPerWindow": 160,
   "maxSurfaces": 60000,
   "maxCollisionVerticesPerList": 32767,
   "maxObjects": 200,
@@ -42,15 +49,24 @@
   ],
   "carModelBytes": 21088,
   "carPaintBytes": 14336,
-  "minPageCache": 1048576,
+  "minPageCache": 786432,
+  "minPageCacheRule": "The smallest page cache a level (not a world) may be left with, plus ramMargin (64 KB) the generator keeps on top: 768 + 64 KB. Measured (docs/knowledge/engineering/page_cache.md, tests/n64/emu/vehicle_stress.py): the chunks missing a frame grow smoothly as the cache shrinks, no cliff, in Manhattan / Paris / Tokyo with the car and the low fast jet; 832 KB is what the densest city (Manhattan midtown) runs with today. ramBudget itself is not this file's: base/tools/make_base.mjs works it out from the built base (the main pool's size minus what the engine and a level take besides the blob), so it follows the engine's growth.",
+  "worldRamBudget": 4650000,
+  "worldMinPageCache": 1048576,
+  "worldRamBudgetRule": "A seamless world (blob version 4) keeps its own RAM rule's numbers (worldRamRule): not measured against the pool yet.",
   "maxRomSize": 67108864,
   "maxPageSize": 262144,
+  "ramBudgetFrom": {
+    "poolBytes": 4701696,
+    "poolFixed": 637552,
+    "levelSpare": 417200
+  },
   "crcCic": 6102,
   "crcRegion": [
     4096,
     1052672
   ],
-  "patchSize": 3306429,
+  "patchSize": 6017162,
   "patchCrc32": 558161692,
   "toolchain": {
     "gcc": {
@@ -77,10 +93,11 @@
     "python": "Python 3.14.7"
   },
   "symbols": {
-    "gE64": 2149536528,
-    "gE64Car": 2149536200,
-    "gMarioStates": 2149379984,
-    "gCurrLevelNum": 2149292628,
-    "sSurfacePoolSize": 2149658136
+    "gE64": 2149844248,
+    "gE64Car": 2149694684,
+    "gE64World": 2149890136,
+    "gMarioStates": 2149538448,
+    "gCurrLevelNum": 2149394484,
+    "sSurfacePoolSize": 2150507480
   }
 }

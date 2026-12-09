@@ -172,7 +172,9 @@ export function makeVegetation(scene, P, light, region) {
     });
     if (X.low) {
       // (mid distance: an octahedron of the same size and light)
-      const ov = OCT_V.map((p) => { const j = 0.9 + r() * 0.2, x = p[0] * rx * j, y = p[1] * ry * j * (p[1] < 0 ? 1 - flat : 1), z = p[2] * rx * j; return V(c[0] + x, c[1] + y, c[2] + z, (x + z * 0.6) * k + 32, (-y + (x - z) * 0.35) * k + 32, lit(col.map((v) => v * 0.86), norm([p[0], p[1] + 0.2, p[2]]), ao * (p[1] < 0 ? 0.62 : 0.95))); });
+      // (kept inside the cards: a smaller, flatter-bottomed body turned 45 degrees, so its points never stick out
+      // of the leaves as a dark diamond -- Amsterdam street2)
+      const ov = OCT_V.map((p) => { const j = (0.9 + r() * 0.2) * 0.86, px = (p[0] - p[2]) * Math.SQRT1_2, pz = (p[0] + p[2]) * Math.SQRT1_2, x = px * rx * j, y = p[1] * ry * j * (p[1] < 0 ? 0.62 * (1 - flat) : 0.92), z = pz * rx * j; return V(c[0] + x, c[1] + y, c[2] + z, (x + z * 0.6) * k + 32, (-y + (x - z) * 0.35) * k + 32, lit(col.map((v) => v * 0.9), norm([px, p[1] + 0.2, pz]), ao * (p[1] < 0 ? 0.72 : 0.97))); });
       for (const f of OCT_F) X.tri(needle ? 'cn' : 'c', ...outward(f.map((i) => ov[i]), c));
       return;
     }
@@ -296,7 +298,7 @@ export function makeVegetation(scene, P, light, region) {
         continue;
       }
       if (!sp.sparse || !far) core(X, c, rx * (sp.sparse ? 0.5 : 0.66), ryy * (sp.sparse ? 0.5 : 0.7), col, r, { flat, egg });
-      const count = far ? 6 : Math.round(Math.max(7, Math.min(28, (6 + R * mpu * 2.6) * cardK) / Math.sqrt(lumps) * sc * 1.15));
+      const count = far ? 8 : Math.round(Math.max(7, Math.min(28, (6 + R * mpu * 2.6) * cardK) / Math.sqrt(lumps) * sc * 1.15));
       cardCrown(X, c, rx, ryy, col, r, sp, { count, flat, egg, blossom: sp.blossom, region: REG[sp.leaf || 'broad'], sizeK: sp.sparse ? 0.8 : 1 });
       // drooping strands (birch, willow, tamarind): hanging cards around the crown's lower rim
       if (sp.droop && !far) {

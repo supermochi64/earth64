@@ -1,36 +1,178 @@
 diff --git a/sm64.ld b/sm64.ld
-index c88b5c0..7c1947e 100755
+index c88b5c0..f089368 100755
 --- a/sm64.ld
 +++ b/sm64.ld
-@@ -502,6 +502,7 @@ SECTIONS
+@@ -8,7 +8,10 @@ OUTPUT_ARCH (mips)
+ #ifndef USE_EXT_RAM
+ #define ADDR_OR_ALIGN(addr) (addr)
+ #else
+-#define ADDR_OR_ALIGN(addr) ALIGN(0x1000)
++/* Earth 64: the engine and framebuffer segments 256-byte aligned (vanilla: a 4 KB page). A page cost every map 4 KB
++   of main pool whenever the main or engine segment grew past a page boundary by a few bytes (Dec 2026); the RDP's
++   color image needs 64 bytes */
++#define ADDR_OR_ALIGN(addr) ALIGN(0x100)
+ #endif
+ 
+ #define BEGIN_SEG(name, addr) \
+@@ -502,6 +505,7 @@ SECTIONS
          BUILD_DIR/lib/rsp.o(.text);
  #else
          BUILD_DIR/src/game*.o(.text);
-+        BUILD_DIR/src/earth64*.o(.text);
++        BUILD_DIR/src/earth64*.o(EXCLUDE_FILE(*e64_plane*.o *e64_cworld.o *e64_life.o *e64_chars.o *e64_chardata_*.o *e64_weap*.o *e64_sound.o *e64t_*.o *e64door_*.o) .text);
          BUILD_DIR/src/audio*.o(.text);
          BUILD_DIR/libultra.a:parameters.o(.text);
          BUILD_DIR/libultra.a:osSetTime.o(.text);
-@@ -672,6 +673,7 @@ SECTIONS
+@@ -672,6 +676,7 @@ SECTIONS
  #ifndef VERSION_EU
          /* wildcard doesn't match on EU due to files being moved to engine/ */
          BUILD_DIR/src/game*.o(.data*);
-+        BUILD_DIR/src/earth64*.o(.data*);
++        BUILD_DIR/src/earth64*.o(EXCLUDE_FILE(*e64_plane*.o *e64_cworld.o *e64_life.o *e64_chars.o *e64_chardata_*.o *e64_weap*.o *e64_sound.o *e64t_*.o *e64door_*.o) .data*);
  #endif
  #if defined(VERSION_SH) || defined(VERSION_CN)
          BUILD_DIR/src/audio/synthesis_sh.o(.data*);
-@@ -812,6 +814,7 @@ SECTIONS
+@@ -812,6 +817,7 @@ SECTIONS
          BUILD_DIR/src/game/obj_behaviors_2.o(.rodata*);
  #if defined(VERSION_JP) || defined(VERSION_US)
          BUILD_DIR/src/game*.o(.rodata*);
-+        BUILD_DIR/src/earth64*.o(.rodata*);
++        BUILD_DIR/src/earth64*.o(EXCLUDE_FILE(*e64_plane*.o *e64_cworld.o *e64_life.o *e64_chars.o *e64_chardata_*.o *e64_weap*.o *e64_sound.o *e64t_*.o *e64door_*.o) .rodata*);
  #endif
  #if defined(VERSION_SH) || defined(VERSION_CN)
          BUILD_DIR/src/audio/synthesis_sh.o(.rodata*);
-@@ -934,6 +937,7 @@ SECTIONS
+@@ -934,6 +940,7 @@ SECTIONS
          BUILD_DIR/src/game/obj_behaviors_2.o(.bss*);
  #if !defined(VERSION_EU) && !defined(VERSION_CN)
          BUILD_DIR/src/game*.o(.bss*);
-+        BUILD_DIR/src/earth64*.o(.bss*);
++        BUILD_DIR/src/earth64*.o(EXCLUDE_FILE(*e64_plane*.o *e64_cworld.o *e64_life.o *e64_chars.o *e64_chardata_*.o *e64_weap*.o *e64_sound.o *e64t_*.o *e64door_*.o) .bss*);
  #endif
          BUILD_DIR/src/audio/external.o(.bss*);
  #ifdef VERSION_EU
+@@ -1048,6 +1055,7 @@ SECTIONS
+         BUILD_DIR/src/game/object_helpers.o(.text);
+ #endif
+         BUILD_DIR/src/engine*.o(.text);
++        BUILD_DIR/src/earth64/e64_plane*.o(.text) BUILD_DIR/src/earth64/e64_cworld.o(.text) BUILD_DIR/src/earth64/e64_life.o(.text) BUILD_DIR/src/earth64/e64_chars.o(.text) BUILD_DIR/src/earth64/e64_weap*.o(.text) BUILD_DIR/src/earth64/e64_sound.o(.text); /* Earth 64: code beyond the 1 MB main segment */
+         /* data */
+         BUILD_DIR/src/engine/graph_node.o(.data*);
+         BUILD_DIR/src/engine/graph_node_manager.o(.data*);
+@@ -1061,6 +1069,7 @@ SECTIONS
+         BUILD_DIR/src/game/object_helpers.o(.data*);
+ #endif
+         BUILD_DIR/src/engine*.o(.data*);
++        BUILD_DIR/src/earth64/e64_plane*.o(.data*) BUILD_DIR/src/earth64/e64_cworld.o(.data*) BUILD_DIR/src/earth64/e64_life.o(.data*) BUILD_DIR/src/earth64/e64_chars.o(.data*) BUILD_DIR/src/earth64/e64_weap*.o(.data*) BUILD_DIR/src/earth64/e64_sound.o(.data*); /* Earth 64: code beyond the 1 MB main segment */
+         /* rodata */
+         BUILD_DIR/src/engine/math_util.o(.rodata*);
+         BUILD_DIR/src/engine/level_script.o(.rodata*);
+@@ -1075,6 +1084,8 @@ SECTIONS
+         BUILD_DIR/src/engine/stub.o(.rodata*);
+ #endif
+         BUILD_DIR/src/engine*.o(.rodata*);
++        BUILD_DIR/src/earth64/e64_plane*.o(.rodata*) BUILD_DIR/src/earth64/e64_cworld.o(.rodata*) BUILD_DIR/src/earth64/e64_life.o(.rodata*) BUILD_DIR/src/earth64/e64_chars.o(.rodata*) BUILD_DIR/src/earth64/e64_weap*.o(.rodata*) BUILD_DIR/src/earth64/e64_sound.o(.rodata*); /* Earth 64: code beyond the 1 MB main segment */
++        . = ALIGN(0x10); /* Earth 64: the next segment's ROM address must stay aligned (PI DMA) */
+     }
+     END_SEG(engine)
+     BEGIN_NOLOAD(engine)
+@@ -1091,6 +1102,7 @@ SECTIONS
+         BUILD_DIR/src/game/object_helpers.o(.bss*);
+ #endif
+         BUILD_DIR/src/engine*.o(.bss*);
++        BUILD_DIR/src/earth64/e64_plane*.o(.bss*) BUILD_DIR/src/earth64/e64_cworld.o(.bss*) BUILD_DIR/src/earth64/e64_life.o(.bss*) BUILD_DIR/src/earth64/e64_chars.o(.bss*) BUILD_DIR/src/earth64/e64_weap*.o(.bss*) BUILD_DIR/src/earth64/e64_sound.o(.bss*); /* Earth 64: code beyond the 1 MB main segment */
+     }
+     END_NOLOAD(engine)
+ 
+@@ -1294,6 +1306,66 @@ SECTIONS
+     }
+     END_SEG(scripts)
+ 
++    /* Earth 64: the characters (src/earth64/e64_chars.c, docs/CHARACTERS.md): the select screen loads it all; a level
++       one character's bytes, bracketed by its symbols (one object each, nothing pointing outside it but RAM) */
++    __romPos = ALIGN(__romPos, 16);
++    BEGIN_SEG(e64chars, 0x06000000)
++    {
++        BUILD_DIR/src/earth64/e64_chardata_stage.o(.data*);
++        BUILD_DIR/src/earth64/e64_chardata_stage.o(.rodata*);
++        BUILD_DIR/src/earth64/e64_chardata_font.o(.data*);
++        BUILD_DIR/src/earth64/e64_chardata_font.o(.rodata*);
++        . = ALIGN(0x10);
++        _e64CharDarioStart = ABSOLUTE(.);
++        BUILD_DIR/src/earth64/e64_chardata_dario.o(.data*);
++        BUILD_DIR/src/earth64/e64_chardata_dario.o(.rodata*);
++        . = ALIGN(0x10);
++        _e64CharDarioEnd = ABSOLUTE(.);
++        _e64CharTrumpStart = ABSOLUTE(.);
++        BUILD_DIR/src/earth64/e64_chardata_trump.o(.data*);
++        BUILD_DIR/src/earth64/e64_chardata_trump.o(.rodata*);
++        . = ALIGN(0x10);
++        _e64CharTrumpEnd = ABSOLUTE(.);
++        _e64CharElonStart = ABSOLUTE(.);
++        BUILD_DIR/src/earth64/e64_chardata_elon.o(.data*);
++        BUILD_DIR/src/earth64/e64_chardata_elon.o(.rodata*);
++        . = ALIGN(0x10);
++        _e64CharElonEnd = ABSOLUTE(.);
++    }
++    END_SEG(e64chars)
++
++    /* Earth 64: the HUD's weapon icons (src/earth64/e64_weapons.c, e64_chardata_hudicons.c) and the lives' heads
++       (e64_hud.c, e64_chardata_hudheads.c): RGBA32 tiles in ROM only, the current one DMA'd into a buffer; the coins'
++       turn frames (e64_coin.c, e64_chardata_coins.c): the frame on screen DMA'd into a ring of three */
++    __romPos = ALIGN(__romPos, 16);
++    BEGIN_SEG(e64icons, 0x0B000000)
++    {
++        BUILD_DIR/src/earth64/e64_chardata_hudicons.o(.data*);
++        BUILD_DIR/src/earth64/e64_chardata_hudicons.o(.rodata*);
++        . = ALIGN(0x10);
++        BUILD_DIR/src/earth64/e64_chardata_hudheads.o(.data*);   /* the lives' heads (e64_hud.c): the current one DMA'd */
++        BUILD_DIR/src/earth64/e64_chardata_hudheads.o(.rodata*);
++        . = ALIGN(0x10);
++        BUILD_DIR/src/earth64/e64_chardata_coins.o(.data*);      /* the coins' 16 turn frames (e64_coin.c) */
++        BUILD_DIR/src/earth64/e64_chardata_coins.o(.rodata*);
++    }
++    END_SEG(e64icons)
++
++    /* Earth 64: the temple's door on the island (src/earth64/e64_temple.c, e64door_code.c, e64door_data.c): its
++       code (position-independent: base/build.sh checks it) and its sliding leaves' display lists, loaded as segment
++       0x0C by a map whose blob has the door (nothing otherwise) */
++    __romPos = ALIGN(__romPos, 16);
++    BEGIN_SEG(e64door, 0x0C000000)
++    {
++        BUILD_DIR/src/earth64/e64door_code.o(.text*);
++        BUILD_DIR/src/earth64/e64door_code.o(.data* .rodata* .bss*);
++        . = ALIGN(0x10);
++        BUILD_DIR/src/earth64/e64door_data.o(.data*);
++        BUILD_DIR/src/earth64/e64door_data.o(.rodata*);
++        BUILD_DIR/src/earth64/e64door_data.o(.bss*);
++    }
++    END_SEG(e64door)
++
+     MIO0_SEG(water_skybox, 0x0A000000)
+     MIO0_SEG(ccm_skybox, 0x0A000000)
+     MIO0_SEG(clouds_skybox, 0x0A000000)
+@@ -1338,6 +1410,23 @@ SECTIONS
+     }
+     END_SEG(assets)
+ 
++    /* Earth 64: the temple's overlay (src/earth64/e64t_*.c, docs/knowledge/engineering/temple.md): code, rooms and
++       objects linked at E64_TEMPLE_OVL, the LAST thing in the ROM (base/build.sh MIO0-packs it in place), unpacked only
++       by the temple level (e64_temple_load). Its bss is in the image (zeros: they pack to nothing). */
++    __romPos = ALIGN(__romPos, 16);
++    BEGIN_SEG(e64temple, 0x80600000)
++    {
++        BUILD_DIR/src/earth64/e64t_*.o(.text);
++        BUILD_DIR/src/earth64/e64t_*.o(.data*);
++        BUILD_DIR/src/earth64/e64t_*.o(.rodata*);
++        BUILD_DIR/src/earth64/e64t_*.o(.sdata*);
++        BUILD_DIR/src/earth64/e64t_*.o(.sbss*);
++        BUILD_DIR/src/earth64/e64t_*.o(.bss*);
++        BUILD_DIR/src/earth64/e64t_*.o(COMMON);
++        . = ALIGN(0x10);
++    }
++    END_SEG(e64temple)
++
+     /* Discard everything not specifically mentioned above. */
+     /DISCARD/ :
+     {
+@@ -1348,4 +1437,5 @@ SECTIONS
+     ASSERT((_mainSegmentNoloadEnd <= _engineSegmentStart), "Error: main segment extended into engine.")
+     ASSERT((_engineSegmentNoloadEnd <= _framebuffersSegmentNoloadStart), "Error: engine segment extended into framebuffers.")
+     ASSERT((_framebuffersSegmentNoloadEnd <= RDRAM_END), "Error: framebuffers segment extended past RDRAM end")
++    ASSERT((_e64templeSegmentEnd <= 0x80800000), "Error: the temple overlay does not fit below the top of RAM")
+ }

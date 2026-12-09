@@ -1,20 +1,27 @@
 diff --git a/src/game/mario.c b/src/game/mario.c
-index 32c63c9..5257c17 100644
+index 32c63c9..9de77f5 100644
 --- a/src/game/mario.c
 +++ b/src/game/mario.c
-@@ -15,6 +15,7 @@
+@@ -15,6 +15,9 @@
  #include "level_update.h"
  #include "main.h"
  #include "mario.h"
 +#include "earth64/e64.h"
++#include "earth64/e64_temple.h"
++#include "earth64/e64_weapons.h"
  #include "mario_actions_airborne.h"
  #include "mario_actions_automatic.h"
  #include "mario_actions_cutscene.h"
-@@ -1711,10 +1712,16 @@ s32 execute_mario_action(UNUSED struct Object *o) {
+@@ -1711,10 +1714,25 @@ s32 execute_mario_action(UNUSED struct Object *o) {
              return 0;
          }
  
 +        e64_car_before_mario_step(gMarioState); // Earth 64: B at a car's door gets in
++        e64_temple_before_mario_step(gMarioState); // Earth 64: the temple (the altar's push, the cinematics)
++        e64_weapons_before_step(gMarioState);   // Earth 64: the weapon switch, the trigger, the katana's cuts
++        if (e64_weapons_fist_hitstop(gMarioState)) {  // Earth 64: a blow landed on a townsperson: hold the pose
++            inLoop = FALSE;
++        }
 +
          // The function can loop through many action shifts in one frame,
          // which can lead to unexpected sub-frame behavior. Could potentially hang
@@ -24,6 +31,19 @@ index 32c63c9..5257c17 100644
 +                inLoop = e64_car_drive(gMarioState);
 +                continue;
 +            }
++            if (ACT_E64_WEAPON_IS(gMarioState->action)) { // Earth 64: the katana's slash, spin and dash
++                inLoop = e64_weapons_action(gMarioState);
++                continue;
++            }
              switch (gMarioState->action & ACT_GROUP_MASK) {
                  case ACT_GROUP_STATIONARY:
                      inLoop = mario_execute_stationary_action(gMarioState);
+@@ -1746,6 +1764,8 @@ s32 execute_mario_action(UNUSED struct Object *o) {
+             }
+         }
+ 
++        e64_weapons_after_step(gMarioState); // Earth 64: the weapons' timers, poses and effects
++
+         sink_mario_in_quicksand(gMarioState);
+         squish_mario_model(gMarioState);
+         set_submerged_cam_preset_and_spawn_bubbles(gMarioState);

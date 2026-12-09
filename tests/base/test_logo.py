@@ -43,6 +43,7 @@ def logo_then_level(h, shots, max_frames=600):
     t0, logo_at, top = h.u32("gGlobalTimer"), None, 0
     for i in range(max_frames):
         yield 1
+        E.pass_select(h)
         lf = h.s16("sLogoFrame")
         if E.level(h) == E.LEVEL_INTRO and lf > 0:
             if logo_at is None:
@@ -62,7 +63,8 @@ def script(h):
     logo_at, frames, top = yield from logo_then_level(h, True)
     res.check("the logo shows at power-on", logo_at is not None and logo_at < 40, "first logo frame at %s" % logo_at)
     res.check("the logo plays to its zoom-out", top >= E.LOGO_OUT, "logo frame %d" % top)
-    res.check("then the map level loads with no input", frames is not None and frames < 250, "%s game frames" % frames)
+    # (the character select screen in between: e64lib.pass_select presses A on it)
+    res.check("then the select screen, then the map level", frames is not None and frames < 400, "%s game frames" % frames)
     res.check("save file A", h.s16("gCurrSaveFileNum") == 1, str(h.s16("gCurrSaveFileNum")))
     res.check("Mario stands in the map", E.in_level(h) and (E.action(h) & 0x1C0) == 0, "%x" % E.action(h))
     hold = os.path.join(out, SHOTS[50])
@@ -79,8 +81,9 @@ def script(h):
     h.w8(h.syms["gMarioStates"] + 0xAD, 0)
     h.w16(h.syms["gMarioStates"] + 0xAE, 0x00FF)
     seen_logo, seen_menu = False, False
-    for i in range(900):
+    for i in range(1200):
         yield 1
+        E.pass_select(h)
         if h.s16("sLogoFrame") > 0:   # (gCurrLevelNum stays the map's during it)
             seen_logo = True
         if h.u32("gCurrDemoInput") != 0:
@@ -110,11 +113,12 @@ res2 = E.Result("logo_skip")
 def script2(h):
     for _ in range(300):
         yield 1
+        E.pass_select(h)
         if E.level(h) == E.LEVEL_INTRO and h.s16("sLogoFrame") >= 12:
             break
     yield from T.tap(h, H.START, 3, 1)
     logo_at, frames, top = yield from logo_then_level(h, False)
-    res2.check("START skips the logo", frames is not None and frames < 90, "%s game frames to the map" % frames)
+    res2.check("START skips the logo", frames is not None and frames < 220, "%s game frames to the map (the select screen between)" % frames)
     res2.check("not paused in the map after the skip", E.play_mode(h) == 0 and E.in_level(h), "play mode %d" % E.play_mode(h))
 
 

@@ -25,6 +25,15 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import cams  # noqa: E402
 
+
+def _blob_at(f):
+    """where the level blob starts: 8 MB (bases since Dec 2026) or 16 MB (older ROMs)"""
+    for at in (0x00800000, 0x01000000):
+        f.seek(at)
+        if f.read(4) == b"E64L":
+            return at
+    return 0x01000000
+
 RSP_F = ["drawn", "verts", "vloads", "loads", "tluts", "cmds", "chunks", "nearClip", "alphaTris", "xluTris"]
 CPU_F = ["chunks", "allChunks", "objects", "vloads", "cmds"]
 
@@ -39,7 +48,7 @@ def rows_of(d):
     meas = {v["view"]: v for v in a.get("views", [])}
     with open(blob, "rb") as f:
         if blob.endswith(".z64"):
-            f.seek(0x01000000)
+            f.seek(_blob_at(f))
         ext = struct.unpack(">h", f.read(0x3A)[0x38:0x3A])[0]
     cl = cams.plan(json.load(open(d + "/views.json")), ext)
     for c in cl:

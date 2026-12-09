@@ -1,6 +1,6 @@
 # Uzbekistan (UZ)
 
-Shared basics: `regions/central_asia.md`, `regions/post_soviet.md`. = general field knowledge.
+Shared basics: `regions/central_asia.md`, `regions/post_soviet.md`. Some details are general field knowledge.
 
 ## 1. Languages and scripts on the street
 

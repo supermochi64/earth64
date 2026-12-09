@@ -1,0 +1,10 @@
+{
+ "world": true,
+ "about": "ares_fps.py views for the Manhattan midtown world ROM (generate.mjs --world --mpu 0.01): the spawn (as the game starts) looking 4 ways, then 4 street spots looking down the street (secondary roads ~8000 units out, one per quadrant; world units, x east, z south)",
+ "ground": [
+  {"x": 6036, "z": 6317, "yaw": 43849, "name": "W 49th St east"},
+  {"x": 4561, "z": -3720, "yaw": 11094, "name": "W 50th St east"},
+  {"x": -4660, "z": -8800, "yaw": 11140, "name": "W 50th St west"},
+  {"x": -3146, "z": 1199, "yaw": 43849, "name": "W 49th St west"}
+ ]
+}

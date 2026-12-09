@@ -82,6 +82,10 @@ Tier 2 · government · Washington, D.C., US (North America) · local name: Unit
 
 ## Model notes
 
-- Model: `tools/landmarks/models/us_capitol.mjs` -> `web/assets/landmarks/us_capitol.e64lm` (107 KB); triangles near 4612 / mid 2573 / far 863, collision 266.
 - OSM outline extruded with a facade texture, hipped wing roofs, three porticoes, Walter dome from the OSM part radii (drum, 36-column peristyle, ribbed dome, lantern, Statue of Freedom). Columns are light prisms (60 of them).
 - Sheets: out/look/landmarks/us_capitol_model.png; in game: out/look/landmarks/ingame_dc_us_capitol.jpg (world places dc_us_capitol).
+- Rebuilt (Dec 2026, earth64-dc; `fit` off, anchor = the dome's axis + AX): the real outline with the five loggias, 4.6 m giant-order bays (ground floor rustication, principal and upper windows), entablature / cornice / balustrade with pedestals, the three pedimented East Front porticoes on rusticated podiums with their steps and sculpted tympana, the wings' hipped roofs and the old chambers' small domes; the dome after Walter (drum windows, 36-column peristyle, attic, brackets, the ribbed semi-elliptic shell with three rows of lucarnes, lantern with 12 columns, Statue of Freedom at 87.6 m); the West Front terrace (64.7 m out, its retaining wall to -12 m, balustrade, the central flight of 17.8 m and the landing). 227 x 108 m, 87.6 m (real 229 / 88). Triangles near 16334 / mid 7298 / far 2306, collision 1096, 276 KB. Passes the model check clean: the terrace platform is cut on one conforming grid (no slivers / T-junctions), the parapet bands are mitred at the corners with end caps at the stairs, mid / far reuse the near's cuts (3 bays a piece mid, one an edge far). The far tier is the one the whole Mall sees: lodM far 20000.
+- Far tier (Dec 2026, review): the whole Mall sees it. Flat white walls with the loggias as dark bands read as a slab
+  with a hole in the front from 800 m. Now: tiny low-contrast textures (4 texels a bay; soft grey windows, no dark
+  glass, so no moire from 2 km) on the walls, the drum and the dome, and the loggias as light column stripes on
+  their shadow, one period per column. Mid / far stair slopes are strips in a flat tone matching the near steps.

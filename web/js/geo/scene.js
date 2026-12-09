@@ -153,6 +153,7 @@ export async function buildScene({ bbox, name = 'Earth 64', platform, options = 
     waterPoints: feats.waterPoints || [],
     trees: feats.trees,
     hedges: feats.hedges || [],
+    aeroways: feats.aeroways || [],
     plazas: feats.plazas,
     landcover: feats.landcover || [],
     pois: feats.pois || [],

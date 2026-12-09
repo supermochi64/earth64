@@ -1,0 +1,20 @@
+diff --git a/src/game/main.c b/src/game/main.c
+index 4d8bf9b..76b31e2 100644
+--- a/src/game/main.c
++++ b/src/game/main.c
+@@ -11,6 +11,7 @@
+ #include "segments.h"
+ #include "segment_symbols.h"
+ #include "main.h"
++#include "earth64/e64_rampak.h"
+ #include "rumble_init.h"
+ 
+ // Message IDs
+@@ -330,6 +331,7 @@ void handle_dp_complete(void) {
+ }
+ 
+ void thread3_main(UNUSED void *arg) {
++    e64_check_ram(); // (Earth 64: with less than 8 MB a page saying so, not a silent black screen)
+     setup_mesg_queues();
+     alloc_pool();
+     load_engine_code_segment();

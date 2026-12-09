@@ -1,10 +1,11 @@
 // Earth 64 front page: map, area rectangle, options, ROM, generate + downloads, 3D preview.
 /* global L */
-import { bboxSizeMeters, chooseMetersPerUnit, describeScale } from './geo/proj.js';
+import { bboxSizeMeters, chooseMetersPerUnit, describeScale, isWorld, WORLD_MAX_METERS } from './geo/proj.js';
 import { buildScene, STEPS, MAX_SIDE_METERS } from './geo/scene.js';
 import { browserPlatform } from './platform.js';
 import { checkRom, storeRom, loadStoredRom, forgetRom } from './rom.js';
 import { loadGenerator } from './generate_stub.js';
+import { MUSIC } from './n64/music.js';
 
 const $ = (id) => document.getElementById(id);
 const LS = 'earth64.state.v1';
@@ -137,12 +138,15 @@ function updateArea() {
   if (Math.abs(d.ratio - 1) < 0.02) txt = 'Real size: Mario is 1.6 m tall, a storey is 320 units.';
   else if (d.ratio > 1) txt = `Shrunk ${d.ratio.toFixed(1)}× to fit: Mario is as tall as ${d.marioMeters.toFixed(1)} m here.`;
   else txt = `Enlarged ${(1 / d.ratio).toFixed(1)}×: Mario is as tall as ${d.marioMeters.toFixed(2)} m here.`;
-  if (state.scale === 'real' && d.ratio > 1.02) txt = 'Too big for real size (max ~300 m): ' + txt;
+  const world = isWorld(sz, state.scale);
+  if (world) txt = 'Real size, as a seamless world: Mario is 1.6 m tall and the city streams in around him as he moves.';
+  else if (state.scale === 'real' && d.ratio > 1.02) txt = `Too big for real size (max ${fmtM(WORLD_MAX_METERS)}): ` + txt;
   $('area-scale').textContent = txt;
   const warn = $('area-warning');
   const side = Math.max(sz.w, sz.h);
   warn.classList.remove('bad');
-  if (side > MAX_SIDE_METERS) { warn.hidden = false; warn.classList.add('bad'); warn.textContent = `This area is too big (max ${MAX_SIDE_METERS / 1000} km per side). Make it smaller.`; }
+  if (world) { warn.hidden = false; warn.textContent = 'A big real-size world takes several minutes to build (about 10 minutes for 1.2 km), and the ground is less sharp than in a small level.'; }
+  else if (side > MAX_SIDE_METERS) { warn.hidden = false; warn.classList.add('bad'); warn.textContent = `This area is too big (max ${MAX_SIDE_METERS / 1000} km per side). Make it smaller.`; }
   else if (Math.min(sz.w, sz.h) < 20) { warn.hidden = false; warn.classList.add('bad'); warn.textContent = 'This area is too small (min 20 m).'; }
   else if (d.level === 'bad') { warn.hidden = false; warn.classList.add('bad'); warn.textContent = 'Very large area: buildings will be tiny compared to Mario and the ground texture blurry. Under 1 km works best.'; }
   else if (d.level === 'warn') { warn.hidden = false; warn.textContent = 'Large area: buildings get small compared to Mario. 150–600 m feels best.'; }
@@ -220,7 +224,15 @@ for (const b of $('opt-scale').querySelectorAll('button')) {
   });
   if (saved.scale && b.dataset.v === saved.scale) b.click();
 }
-for (const id of ['opt-cars', 'opt-coins', 'opt-music']) {
+// the Music choice: every looping SM64 song and Earth 64's own theme (web/js/n64/music.js), by group
+{
+  const sel = $('opt-music'), groups = new Map();
+  for (const m of MUSIC) {
+    if (!groups.has(m.group)) { const g = document.createElement('optgroup'); g.label = m.group; groups.set(m.group, g); sel.append(g); }
+    const o = document.createElement('option'); o.value = String(m.seq); o.textContent = m.name; groups.get(m.group).append(o);
+  }
+}
+for (const id of ['opt-cars', 'opt-coins', 'opt-music', 'opt-character']) {
   const el = $(id);
   if (saved[id] !== undefined) { if (el.type === 'checkbox') el.checked = saved[id]; else el.value = saved[id]; }
   el.addEventListener('change', () => { saved[id] = el.type === 'checkbox' ? el.checked : el.value; persist(); });
@@ -281,7 +293,10 @@ function failRunning(msg) {
 
 // ------------------------------------------------------------------ scene + generate
 const platform = browserPlatform();
-function sceneKeyNow() { const b = bboxObj(); return [b.south, b.west, b.north, b.east].map((v) => v.toFixed(7)).join(','); }
+function sceneKeyNow() {
+  const b = bboxObj();
+  return [b.south, b.west, b.north, b.east].map((v) => v.toFixed(7)).join(',') + (isWorld(bboxSizeMeters(b), state.scale) ? ',world' : '');
+}
 
 async function getScene() {
   const key = sceneKeyNow();
@@ -289,7 +304,13 @@ async function getScene() {
     for (const s of STEPS) stepUpdate(s.id, 1, 'ready');
     return state.scene;
   }
-  const scene = await buildScene({ bbox: bboxObj(), name: $('opt-name').value || 'Earth 64', platform, options: { scale: state.scale } },
+  // (a world: a sharper ground image and a finer heights grid over the bigger area)
+  // (zoom 19 photos: ~0.18 m per pixel up to 8192 px, and enough tiles that a 1.6 km side still gets zoom 19)
+  const sz = bboxSizeMeters(bboxObj());
+  const world = isWorld(sz, state.scale);
+  const side = Math.max(sz.w, sz.h);
+  const options = { scale: state.scale, ...(world ? { targetPixels: Math.min(8192, Math.max(4096, Math.round(side / 0.18))), maxTiles: 1200, gridMax: 256 } : {}) };
+  const scene = await buildScene({ bbox: bboxObj(), name: $('opt-name').value || 'Earth 64', platform, options },
     (p) => stepUpdate(p.step, p.fraction, p.message));
   state.scene = scene; state.sceneKey = key;
   return scene;
@@ -300,6 +321,7 @@ function sceneForGeneration(scene) {
     ...scene,
     name: ($('opt-name').value || scene.name || 'Earth 64').slice(0, 31),
     metersPerUnit: chooseMetersPerUnit(sz, state.scale),
+    world: isWorld(sz, state.scale),
     carSpots: $('opt-cars').checked ? scene.carSpots : [],
   };
 }
@@ -332,7 +354,8 @@ $('btn-generate').addEventListener('click', async () => {
     stepUpdate('n64', 0, gen.stub ? 'level compiler not installed (test stub)' : 'starting');
     const name = $('opt-name').value || scene.name, music = Number($('opt-music').value) || 0;
     // top-level fields per docs/FORMAT_NOTES.md; `env` is what the level compiler reads today
-    const opts = { name, music, cars: $('opt-cars').checked, coins: $('opt-coins').checked, env: { name, music } };
+    const character = $('opt-character').value || 'mario';
+    const opts = { name, music, character, cars: $('opt-cars').checked, coins: $('opt-coins').checked, env: { name, music, character } };
     const onProgress = (p, msg) => {
       if (typeof p === 'number') stepUpdate('n64', p, msg);
       else if (typeof p === 'string') stepUpdate('n64', 0.5, p);

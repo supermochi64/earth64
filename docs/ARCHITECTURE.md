@@ -29,6 +29,11 @@ version (canvas, fetch) and a Node version (vendored pure-JS JPEG/PNG decoders, 
   `metersPerUnit = 0.01` is 1:1. The level fits in **±15000 units** (base uses extended bounds ±16384),
   so the generator chooses `metersPerUnit = max(0.01, maxSideMeters / 30000)` unless the user picks one.
   Building heights use the same scale (nothing is stretched).
+- **Seamless worlds** (`scene.world`, docs/WORLD_STREAMING.md, blob version 4): with the scale "Real 1:1" an area
+  over ~300 m and up to 1.6 km a side (`proj.js` isWorld, WORLD_MAX_METERS) stays at `metersPerUnit = 0.01`. The
+  compiler cuts it into regions of 8192 units; the base draws the 5x5 around Mario, keeps collision for the 3x3 and
+  moves its frame by one region when he crosses (a rebase costs ~10-15 ms; the work for the new regions is spread
+  over the next frames). The app fetches a 4096 px ground image and a 256-cell heights grid for it.
 
 ## SCENE (B -> C), `web/js/geo/scene.js`
 
@@ -65,7 +70,7 @@ ground and emits the model with the level's light into LOD chunks. docs/knowledg
 
 ## LEVEL BLOB (C -> A), `web/js/n64/blob.js`
 
-The blob sits in the ROM at **`BLOB_ROM` (read from `web/base/base.json`, 0x01000000 by default)** and the
+The blob sits in the ROM at **`BLOB_ROM` (read from `web/base/base.json`: 0x00A80000 since 9 Dec 2026 (0x800000 / 0x900000 / 0xA00000 / 0xA20000 earlier in Dec 2026), 0x01000000 before; ROMs stay <= 64 MB, mupen64plus refuses bigger ones)** and the
 base copies all of it into RAM at level load, as segment **0x0E**. Every pointer inside the blob is a
 segmented address `0x0E000000 + offset`. Big-endian, all offsets 8-byte aligned.
 

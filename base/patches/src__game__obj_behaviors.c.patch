@@ -1,0 +1,12 @@
+diff --git a/src/game/obj_behaviors.c b/src/game/obj_behaviors.c
+index d2a45c9..b1b8bc6 100644
+--- a/src/game/obj_behaviors.c
++++ b/src/game/obj_behaviors.c
+@@ -32,6 +32,7 @@
+ #include "spawn_object.h"
+ #include "spawn_sound.h"
+ #include "rumble_init.h"
++#include "earth64/e64.h"
+ 
+ /**
+  * @file obj_behaviors.c

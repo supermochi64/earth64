@@ -16,9 +16,31 @@ sys.path.insert(0, os.environ.get("E64_HARNESS", os.path.join(os.path.dirname(os
 os.environ.setdefault("M64_ELF", os.path.join(OUT, "base", "sm64", "build", "us", "sm64.us.elf"))
 os.environ.setdefault("M64_WORK", os.path.join(OUT, "m64work"))
 os.environ.setdefault("SDL_VIDEODRIVER", "offscreen")
+# E64_HEADLESS=1: the null video plugin (tests/n64/emu/nullvideo.so: nothing drawn, the game runs the same; screenshots
+# are skipped) -- for tests that read no pixels. E64_FAST=1: this test's work folder gets tests/n64/emu/e64_mupen.cfg
+# (the RSP's audio lists skipped: nothing is heard, the game runs the same). Both off by default; a fast suite run
+# sets them.
+_EMU = os.path.join(ROOT, "tests", "n64", "emu")
+if os.environ.get("E64_HEADLESS") == "1":
+    _nv = os.path.join(_EMU, "nullvideo.so")
+    if not os.path.exists(_nv) or os.path.getmtime(_nv) < os.path.getmtime(_nv[:-3] + ".c"):
+        import subprocess
+        subprocess.run(["sh", os.path.join(_EMU, "build_nullvideo.sh")], check=True)
+    os.environ["M64_GFX"] = _nv
+if os.environ.get("E64_FAST") == "1":
+    _cfg = os.path.join(os.environ["M64_WORK"], "cfg", "mupen64plus.cfg")
+    _src = open(os.path.join(_EMU, "e64_mupen.cfg")).read()
+    os.makedirs(os.path.dirname(_cfg), exist_ok=True)
+    if not os.path.exists(_cfg) or open(_cfg).read() != _src:
+        open(_cfg + ".%d" % os.getpid(), "w").write(_src)
+        os.replace(_cfg + ".%d" % os.getpid(), _cfg)
 
 import harness as H  # noqa: E402
 import testlib as T  # noqa: E402
+
+HEADLESS = os.path.basename(os.environ.get("M64_GFX", "")) == "nullvideo.so"
+if HEADLESS:
+    H.Harness.screenshot = lambda self, path: None
 
 LEVEL_BOB = 9
 # ACT_E64_DRIVE (e64.h): 0x178 | RIDING_SHELL | INVULNERABLE | ATTACKING | PAUSE_EXIT | WATER_OR_TEXT
@@ -26,8 +48,11 @@ ACT_E64_DRIVE = 0x178 | 0x10000 | 0x20000 | 0x800000 | 0x8000000 | 0x20000000
 
 
 class Result:
+    all = []   # (E.run fails every one when its script did not run to its end)
+
     def __init__(self, name):
         self.name, self.checks = name, []
+        Result.all.append(self)
 
     def check(self, what, ok, detail=""):
         self.checks.append((what, bool(ok), detail))
@@ -83,6 +108,21 @@ def wait(h, cond, frames):
 
 
 LEVEL_INTRO = 1        # the splash's level number (the logo)
+
+
+def pass_select(h):
+    """call every frame while booting: on the character select screen (e64_chars.c) A after a moment (the highlighted
+    character plays). Without it the screen starts by itself after 240 idle frames."""
+    if "gE64Char" not in h.syms:
+        return
+    b = h.syms["gE64Char"]
+    if h.s32(b + 0x10):
+        f = h.s32(b + 0x20)
+        # (a fresh press, let go again once taken: an A still held is no press on the screen nor a jump in the map)
+        if 14 <= f <= 16 and not h.s32(b + 0x24):
+            h.press(H.A)
+        elif f <= 20 or h.s32(b + 0x24):
+            h.release()
 LOGO_OUT = 84          # e64_logo.c: the frame its zoom-out starts
 
 
@@ -91,6 +131,7 @@ def boot_to_map(h, shots=None, res=None):
     seen_logo = 0
     for i in range(1500):
         yield 1
+        pass_select(h)
         if level(h) == LEVEL_INTRO and h.s16("sLogoFrame") > 0:
             seen_logo = max(seen_logo, h.s16("sLogoFrame"))
             if shots and h.s16("sLogoFrame") == 50:
@@ -124,7 +165,8 @@ def e64_state(h):
                 chunksDrawn=h.s32(b + 16), chunksCulled=h.s32(b + 20), cars=h.s32(b + 24),
                 cacheSize=h.u32(b + 28), cacheUsed=h.u32(b + 32), pagesResident=h.s32(b + 36), chunksMissing=h.s32(b + 40),
                 pageLoads=h.s32(b + 44), bytesLoaded=h.u32(b + 48), pagesLoading=h.s32(b + 52), pagesDoomed=h.s32(b + 56),
-                maxMissing=h.s32(b + 60), chunksMissingNear=h.s32(b + 64))
+                maxMissing=h.s32(b + 60), chunksMissingNear=h.s32(b + 64), chunksHidden=h.s32(b + 68),
+                chunksMissingCovered=h.s32(b + 72))
 
 
 def car_state(h):
@@ -134,8 +176,23 @@ def car_state(h):
 
 
 def run(rom, script, save_dir=None, watchdog=30):
+    """runs the script; when it does not reach its end (the game crashed or hung: the watchdog stopped it, or the
+    script raised) every Result fails (a test whose checks never ran must not print RESULT PASS)"""
     h = H.Harness(rom, save_dir=save_dir)
     h.watchdog = watchdog
     h.on_stall = lambda hh: T.dump_state(hh)
-    h.run(script)
+    done = [False]
+
+    def whole(hh):
+        yield from script(hh)
+        done[0] = True
+    try:
+        h.run(whole)
+    except Exception as e:  # noqa (the script raised: reported below)
+        print("the script raised:", repr(e), flush=True)
+    h.script_done = done[0]
+    if not done[0]:
+        why = "stalled at frame %d (crash or hang)" % h.frame if getattr(h, "stalled", False) else repr(h.error or "stopped early")
+        for r in Result.all or [Result("run")]:
+            r.check("the script ran to its end", False, why)
     return h

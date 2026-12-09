@@ -2,7 +2,7 @@
 
 Shared European basics are in `regions/europe_vienna_signs.md`; brick, plates, traffic-light poles and chip shops shared
 with NL and LU are in `regions/benelux.md`. This page holds only what is Belgian.
- marks general field knowledge that no fetched source spells out.
+Some details are general field knowledge that no fetched source spells out.
 
 ## 1. Languages and scripts on the street
 

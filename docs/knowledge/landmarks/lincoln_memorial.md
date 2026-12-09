@@ -85,6 +85,6 @@ Tier 2 · monument · Washington, D.C., US (North America) · local name: Lincol
 
 ## Model notes
 
-- Model: `tools/landmarks/models/lincoln_memorial.mjs` -> `web/assets/landmarks/lincoln_memorial.e64lm` (49 KB); triangles near 2288 / mid 1468 / far 360, collision 328.
 - 36 Doric columns from the OSM column parts (4.9 m bays), cella with the open east front and a seated Lincoln, frieze and attic textures, east steps. Fit IoU 0.50 against the scene (rough merged footprints); vs the OSM element itself within the test tolerance.
 - Sheets: out/look/landmarks/lincoln_memorial_model.png; in game: out/look/landmarks/ingame_dc_lincoln_memorial.jpg (world places dc_lincoln_memorial).
+- Rebuilt (Dec 2026, earth64-dc) from OSM's parts: terrace wall, the Lincoln Steps (23 + 18 + the stylobate), 36 fluted Doric columns + 2 in antis, the frieze and attic texts, the seated Lincoln in the chamber. Triangles near 7008 / mid 1865 / far 444, 99 KB. Passes the model check clean: the entablature faces pointed inward (normal formula), the offset bands left open corners (now lengthened by the offset), the coping is an open mitred chain round the terrace with its lip and end caps. Open: building t122687990_19321 (OSM, part of the memorial's grounds) still overlaps 360 m2 (lint), the circle's stepped landings are not modelled.

@@ -1,0 +1,23 @@
+diff --git a/src/game/object_list_processor.c b/src/game/object_list_processor.c
+index a2590a2..739dbf2 100644
+--- a/src/game/object_list_processor.c
++++ b/src/game/object_list_processor.c
+@@ -19,6 +19,7 @@
+ #include "platform_displacement.h"
+ #include "profiler.h"
+ #include "spawn_object.h"
++#include "earth64/e64.h"
+ 
+ 
+ /**
+@@ -639,6 +640,10 @@ void update_objects(UNUSED s32 unused) {
+ 
+     gObjectLists = gObjectListArray;
+ 
++    // Earth 64: a seamless world moves its frame / streams its regions here (e64_world.c), before the dynamic
++    // surfaces are rebuilt
++    e64_world_update();
++
+     // If time stop is not active, unload object surfaces
+     cycleCounts[1] = get_clock_difference(cycleCounts[0]);
+     clear_dynamic_surfaces();

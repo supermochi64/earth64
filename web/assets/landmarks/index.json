@@ -247,9 +247,9 @@
   {
    "id": "berlin_tv_tower",
    "name": "Berlin TV Tower",
-   "version": "db2d56da6f",
+   "version": "54fbf4c0e5",
    "file": "berlin_tv_tower.e64lm",
-   "bytes": 22234,
+   "bytes": 22085,
    "lat": 52.52082,
    "lon": 13.409422,
    "bbox": {
@@ -1379,6 +1379,27 @@
    "fits1to1": false
   },
   {
+   "id": "grand_peoples_study_house",
+   "name": "Grand People's Study House",
+   "version": "2264231891",
+   "file": "grand_peoples_study_house.e64lm",
+   "bytes": 163937,
+   "lat": 39.0206,
+   "lon": 125.7491,
+   "bbox": {
+    "south": 39.01891,
+    "north": 39.02229,
+    "west": 125.746939,
+    "east": 125.751261
+   },
+   "tris": {
+    "near": 6635,
+    "mid": 2196,
+    "far": 970
+   },
+   "collision": 476
+  },
+  {
    "id": "great_sphinx",
    "name": "Great Sphinx of Giza",
    "version": "495b77b924",
@@ -1676,6 +1697,60 @@
    "fits1to1": false
   },
   {
+   "id": "jefferson_memorial",
+   "name": "Thomas Jefferson Memorial",
+   "version": "ee7f356cf4",
+   "file": "jefferson_memorial.e64lm",
+   "bytes": 314265,
+   "lat": 38.88138,
+   "lon": -77.036555,
+   "bbox": {
+    "south": 38.880723,
+    "north": 38.882037,
+    "west": -77.037393,
+    "east": -77.035717
+   },
+   "tris": {
+    "near": 12904,
+    "mid": 7056,
+    "far": 1684
+   },
+   "collision": 1708,
+   "tier": 2,
+   "category": "monument",
+   "city": "Washington, D.C.",
+   "country": "US",
+   "heightM": 39.4,
+   "fits1to1": true
+  },
+  {
+   "id": "juche_tower",
+   "name": "Tower of the Juche Idea",
+   "version": "cf453c5aec",
+   "file": "juche_tower.e64lm",
+   "bytes": 39091,
+   "lat": 39.017639,
+   "lon": 125.763594,
+   "bbox": {
+    "south": 39.017033,
+    "north": 39.018245,
+    "west": 125.76282,
+    "east": 125.764368
+   },
+   "tris": {
+    "near": 2215,
+    "mid": 882,
+    "far": 230
+   },
+   "collision": 86,
+   "tier": 2,
+   "category": "tower",
+   "city": "Pyongyang",
+   "country": "KP",
+   "heightM": 170,
+   "fits1to1": true
+  },
+  {
    "id": "kicc_nairobi",
    "name": "Kenyatta International Convention Centre",
    "version": "8c140c9f3e",
@@ -1867,23 +1942,23 @@
   {
    "id": "lincoln_memorial",
    "name": "Lincoln Memorial",
-   "version": "23a7caf5dc",
+   "version": "21c6675947",
    "file": "lincoln_memorial.e64lm",
-   "bytes": 46062,
+   "bytes": 98236,
    "lat": 38.889272,
    "lon": -77.050172,
    "bbox": {
-    "south": 38.888883,
-    "north": 38.889661,
-    "west": -77.050668,
-    "east": -77.049676
+    "south": 38.88867,
+    "north": 38.889874,
+    "west": -77.05094,
+    "east": -77.049404
    },
    "tris": {
-    "near": 2288,
-    "mid": 1468,
-    "far": 360
+    "near": 6996,
+    "mid": 1857,
+    "far": 444
    },
-   "collision": 328,
+   "collision": 470,
    "tier": 2,
    "category": "monument",
    "city": "Washington, D.C.",
@@ -1970,6 +2045,33 @@
    "city": "Paris",
    "country": "FR",
    "heightM": 21.6,
+   "fits1to1": true
+  },
+  {
+   "id": "lsj_temple",
+   "name": "Little Saint James Temple",
+   "version": "b4df32a8d8",
+   "file": "lsj_temple.e64lm",
+   "bytes": 56927,
+   "lat": 18.298268,
+   "lon": -64.828207,
+   "bbox": {
+    "south": 18.297924,
+    "north": 18.298612,
+    "west": -64.828566,
+    "east": -64.827848
+   },
+   "tris": {
+    "near": 3090,
+    "mid": 1528,
+    "far": 168
+   },
+   "collision": 126,
+   "tier": 3,
+   "category": "temple",
+   "city": "St. Thomas",
+   "country": "VI",
+   "heightM": 16.5,
    "fits1to1": true
   },
   {
@@ -3568,23 +3670,23 @@
   {
    "id": "us_capitol",
    "name": "United States Capitol",
-   "version": "222f3a58e3",
+   "version": "e8743c2a59",
    "file": "us_capitol.e64lm",
-   "bytes": 98849,
+   "bytes": 283997,
    "lat": 38.88972,
    "lon": -77.00917,
    "bbox": {
-    "south": 38.888342,
-    "north": 38.891098,
-    "west": -77.010928,
-    "east": -77.007412
+    "south": 38.888248,
+    "north": 38.891192,
+    "west": -77.011048,
+    "east": -77.007292
    },
    "tris": {
-    "near": 4612,
-    "mid": 2573,
-    "far": 863
+    "near": 16334,
+    "mid": 7316,
+    "far": 2330
    },
-   "collision": 266,
+   "collision": 1096,
    "tier": 2,
    "category": "government",
    "city": "Washington, D.C.",
@@ -3595,23 +3697,23 @@
   {
    "id": "washington_monument",
    "name": "Washington Monument",
-   "version": "36bd0b8ae5",
+   "version": "968ccc5918",
    "file": "washington_monument.e64lm",
-   "bytes": 13761,
+   "bytes": 40797,
    "lat": 38.889475,
    "lon": -77.035243,
    "bbox": {
-    "south": 38.889148,
-    "north": 38.889802,
-    "west": -77.03566,
-    "east": -77.034826
+    "south": 38.888939,
+    "north": 38.890011,
+    "west": -77.035927,
+    "east": -77.034559
    },
    "tris": {
-    "near": 735,
-    "mid": 340,
-    "far": 40
+    "near": 2306,
+    "mid": 910,
+    "far": 124
    },
-   "collision": 32,
+   "collision": 42,
    "tier": 2,
    "category": "monument",
    "city": "Washington, D.C.",
@@ -3676,23 +3778,23 @@
   {
    "id": "white_house",
    "name": "White House",
-   "version": "060bec4d0e",
+   "version": "e9226d8a82",
    "file": "white_house.e64lm",
-   "bytes": 45405,
+   "bytes": 103851,
    "lat": 38.897676,
    "lon": -77.036553,
    "bbox": {
-    "south": 38.897288,
-    "north": 38.898064,
-    "west": -77.037048,
-    "east": -77.036058
+    "south": 38.89709,
+    "north": 38.898262,
+    "west": -77.037301,
+    "east": -77.035805
    },
    "tris": {
-    "near": 2252,
-    "mid": 1465,
-    "far": 306
+    "near": 5575,
+    "mid": 2988,
+    "far": 838
    },
-   "collision": 65,
+   "collision": 261,
    "tier": 1,
    "category": "government",
    "city": "Washington, D.C.",

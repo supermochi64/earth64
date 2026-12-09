@@ -1,7 +1,7 @@
 # Austria (AT)
 
 Shared European basics are in `regions/europe_vienna_signs.md`; Alpine villages, hiking signs and ski areas are in
-`regions/alpine.md`. This page holds only what is Austrian. marks general field knowledge that no
+`regions/alpine.md`. This page holds only what is Austrian. Some details are general field knowledge that no
 fetched source spells out.
 
 ## 1. Languages and scripts on the street

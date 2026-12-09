@@ -1,0 +1,67 @@
+diff --git a/src/audio/external.c b/src/audio/external.c
+index a5140d7..c92d2c6 100644
+--- a/src/audio/external.c
++++ b/src/audio/external.c
+@@ -12,6 +12,7 @@
+ #include "game/camera.h"
+ #include "seq_ids.h"
+ #include "dialog_ids.h"
++#include "earth64/e64_chars.h"
+ 
+ #if defined(VERSION_EU) || defined(VERSION_SH) || defined(VERSION_CN)
+ #define EU_FLOAT(x) x##f
+@@ -312,6 +313,14 @@ u8 sBackgroundMusicDefaultVolume[] = {
+     70,  // SEQ_EVENT_CUTSCENE_ENDING
+     65,  // SEQ_MENU_FILE_SELECT
+     0,   // SEQ_EVENT_CUTSCENE_LAKITU (not in JP)
++    75,  // SEQ_E64_THEME (Earth 64)
++    80,  // SEQ_E64_LODGE (Earth 64: the temple, tools/music/*.mjs)
++    75,  // SEQ_E64_PARTY
++    80,  // SEQ_E64_WING
++    85,  // SEQ_E64_STAIR
++    85,  // SEQ_E64_MOLOCH
++    85,  // SEQ_E64_MOLOCH_FINAL
++    75,  // SEQ_E64_PARTY_FIGHT
+ };
+ 
+ STATIC_ASSERT(ARRAY_COUNT(sBackgroundMusicDefaultVolume) == SEQ_COUNT,
+@@ -331,7 +339,8 @@ u8 sMaxChannelsForSoundBank[SOUND_BANK_COUNT] = { 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 }
+ #define BANK27_SIZE 0x40
+ #endif
+ u8 sNumSoundsPerBank[SOUND_BANK_COUNT] = {
+-    0x70, 0x30, BANK27_SIZE, 0x80, 0x20, 0x80, 0x20, BANK27_SIZE, 0x80, 0x80,
++    0x70, 0x30, 0x70 /* Earth 64: the characters' voice lines 0x40.. (src/earth64/e64_voice.c) */, 0x80, 0x20, 0x80,
++    0x20, BANK27_SIZE, 0x80, 0x80,
+ };
+ #undef BANK27_SIZE
+ 
+@@ -814,6 +823,11 @@ struct SPTask *create_next_audio_frame_task(void) {
+  * Called from threads: thread5_game_loop
+  */
+ void play_sound(s32 soundBits, f32 *pos) {
++    // Earth 64: no "Mario" lines when someone else plays (src/earth64/e64_chars.c)
++    soundBits = e64_char_filter_sound(soundBits);
++    if (soundBits == 0) {
++        return;
++    }
+     sSoundRequests[sSoundRequestCount].soundBits = soundBits;
+     sSoundRequests[sSoundRequestCount].position = pos;
+     sSoundRequestCount++;
+@@ -2210,8 +2224,15 @@ void get_currently_playing_sound(u8 bank, u8 *numPlayingSounds, u8 *numSoundsInB
+  * Called from threads: thread5_game_loop
+  */
+ void stop_sound(u32 soundBits, f32 *pos) {
+-    u8 bank = (soundBits & SOUNDARGS_MASK_BANK) >> SOUNDARGS_SHIFT_BANK;
+-    u8 soundIndex = sSoundBanks[bank][0].next;
++    u8 bank;
++    u8 soundIndex;
++
++    // Earth 64: the character's own voice lines are other sound ids (src/earth64/e64_voice.c)
++    if (e64_char_filter_sound(soundBits) != 0) {
++        soundBits = e64_char_filter_sound(soundBits);
++    }
++    bank = (soundBits & SOUNDARGS_MASK_BANK) >> SOUNDARGS_SHIFT_BANK;
++    soundIndex = sSoundBanks[bank][0].next;
+ 
+     while (soundIndex != 0xff) {
+         // If sound has same id and source position pointer

@@ -4,6 +4,11 @@ import { balancedImage } from './photofix.js';
 import { pointInRing, bounds, distToSeg } from './geom.js';
 import { planWaterways, streamsInUnits } from './rivers.js';
 
+// the vertical room: the lowest ground normally sits at y -1000; a scene whose relief and tallest structure need more
+// room sinks it, down to GROUND_LOWEST (the base's FLOOR_LOWER_LIMIT is -32000, its death plane must stay above
+// -31000), so a 443 m Empire State Building stands whole at real size (s16: nothing may reach past ~31500)
+export const GROUND_LOWEST = -28000;
+export const TOP_Y = 31500;
 export const WATER_DEPTH = 650;   // units below the water level in the middle of a lake
 export const WATER_SLOPE = 0.55;  // depth gained per unit of distance from the shore
 
@@ -12,7 +17,8 @@ export function prepScene(scene, { log = () => {} } = {}) {
   const U = 1 / mpu;
   const { w, h } = scene.sizeMeters;
   const W = w * U, H = h * U;
-  if (W > 32000 || H > 32000) throw new Error(`The area is too big for the level: ${Math.round(W)} x ${Math.round(H)} units (max 32000). Raise metersPerUnit.`);
+  // (scene.world: a seamless world, cut into regions by blob.js -- docs/WORLD_STREAMING.md -- may be bigger)
+  if (!scene.world && (W > 32000 || H > 32000)) throw new Error(`The area is too big for the level: ${Math.round(W)} x ${Math.round(H)} units (max 32000). Raise metersPerUnit.`);
   const { gw, gh, heights } = scene.ground;
   // vertical origin: the lowest ground (or water bed) sits a bit below 0
   let hmin = Infinity, hmax = -Infinity;
@@ -25,14 +31,17 @@ export function prepScene(scene, { log = () => {} } = {}) {
   // only ever compress: with tall towers on flat ground (Chicago: 2.2 m of relief, 300 m towers) the old formula
   // gave a factor > 1 and stretched the ground x82 (Shanghai x4.2, Hong Kong x3.5): steep fake hills, towers on
   // slopes, falls through roof slivers at the border. Towers taller than the room left are capped (buildings.js).
-  if (range + tallest > 26000) {
-    const k = (26000 - Math.min(tallest, 8000)) / Math.max(1e-6, hmax - hmin);
+  const budget = TOP_Y - GROUND_LOWEST - 6500; // (26000 when the ground could not sink below -1000)
+  if (range + tallest > budget) {
+    const k = (budget - Math.min(tallest, 8000)) / Math.max(1e-6, hmax - hmin);
     if (k < U) {
       vscale = k;
       log(`warning: ${Math.round(range)} units of relief do not fit; terrain heights compressed x${(vscale / U).toFixed(2)}`);
     }
   }
-  const y0 = -1000; // units: where hmin lands
+  // units: where hmin lands (-1000, or lower when the relief and the tallest structure need the room)
+  const y0 = Math.round(Math.min(-1000, Math.max(GROUND_LOWEST, 30000 - (hmax - hmin) * vscale - tallest)));
+  if (y0 < -1000) log(`the ground sinks to y ${y0} to make room for ${Math.round(tallest)} units of height`);
   const toY = (m) => (m - hmin) * vscale + y0;
 
   const raw = (x, z) => {
@@ -150,7 +159,10 @@ export function prepScene(scene, { log = () => {} } = {}) {
     // that) get quay walls all along (quays.js), whatever the ground beside them is
     let halfW = 0;
     for (let k = 0; k < dist.length; k++) if (dist[k] < 1e8) halfW = Math.max(halfW, dist[k]);
-    const town = !sea && (scene.buildings || []).length > 25 && !/pond|swimming|fountain|reflecting/.test(wt.kind || '') &&
+    // (a small compact basin -- under 60 m both ways, not a canal or dock by name -- is a fountain or garden pool: no
+    // quay walls with flights of steps and ladders round it)
+    const compact = Math.max(x1 - x0, z1 - z0) < 60 * U && !/canal|harbour|dock|moat|river|channel|drain/.test(wt.kind || '');
+    const town = !sea && !compact && (scene.buildings || []).length > 25 && !/pond|swimming|fountain|reflecting/.test(wt.kind || '') &&
       (/canal|basin|harbour|dock|moat|river|channel|drain/.test(wt.kind || '') || halfW < 30 * U);
     lakes.push({ ring, holes, level, kind: wt.kind || 'water', sea, town, channel: !!wt.channel, bbox: [x0, z0, x1, z1], sampleDist, res, mask: (x, z) => pointInRing(x, z, ring) && !holes.some((hh) => pointInRing(x, z, hh)) });
   }
@@ -178,6 +190,6 @@ export function prepScene(scene, { log = () => {} } = {}) {
   const imgX = (x) => ((x / U + w / 2) / w) * img.width;
   const imgZ = (z) => ((z / U + h / 2) / h) * img.height;
 
-  return { mpu, U, W, H, w, h, toY, vscale, height, lakes, img, imgX, imgZ, hmin, hmax,
+  return { mpu, U, W, H, w, h, toY, y0, vscale, height, lakes, img, imgX, imgZ, hmin, hmax,
     streams: SU.streams, waterAt: SU.streams.length ? SU.waterAt : null, channels: ww.channels, streamsM: ww.streams };
 }

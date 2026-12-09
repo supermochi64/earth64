@@ -38,7 +38,8 @@ def mapstate(h):
                 starRim=h.s32(b + 0x10), page=h.s32(b + 0x14), view=(round(h.f32(b + 0x18)), round(h.f32(b + 0x1C))),
                 zoom=h.f32(b + 0x20), zoomStep=h.s32(b + 0x24), detail=h.s32(b + 0x28), waypoint=h.s32(b + 0x2C),
                 way=(round(h.f32(b + 0x30)), round(h.f32(b + 0x34))), mapFrames=h.s32(b + 0x3C),
-                fwd=(round(h.f32(b + 0x40), 3), round(h.f32(b + 0x44), 3)), level=h.s32(b + 0x50), labels=h.s32(b + 0x54))
+                fwd=(round(h.f32(b + 0x40), 3), round(h.f32(b + 0x44), 3)), level=h.s32(b + 0x50), labels=h.s32(b + 0x54),
+                radarLevel=h.s32(b + 0x64), tileLoads=h.s32(b + 0x68), radarMissing=h.s32(b + 0x6C))
 
 
 def shot(h, name, radar=True):
@@ -109,6 +110,13 @@ def script(h):
     shot(h, "pause_open", radar=False)
     yield from tap(h, HH.U_CBUTTON, 3, 20)
     shot(h, "pause_zoom_in", radar=False)
+    if not QUICK:
+        # all the way in (the fine level of a big map), then back
+        yield from tap(h, HH.U_CBUTTON, 3, 6)
+        yield from tap(h, HH.U_CBUTTON, 3, 30)
+        shot(h, "pause_zoom_max", radar=False)
+        yield from tap(h, HH.D_CBUTTON, 3, 6)
+        yield from tap(h, HH.D_CBUTTON, 3, 20)
     yield from tap(h, HH.D_CBUTTON, 3, 6)
     yield from tap(h, HH.D_CBUTTON, 3, 20)
     shot(h, "pause_whole", radar=False)

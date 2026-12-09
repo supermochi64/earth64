@@ -9,7 +9,11 @@ pictures + costs), `tests/base/test_map.py` (emulator test).
 
 ## What the player gets
 
-- **Radar**, bottom left (centre 65,185, 84 x 64 px inside a 3 px frame, corners rounded): the map turns with the camera
+- **Radar**, bottom left (compact since 2026-12-08, to take less space:
+  centre 42,203, 52 x 40 px inside a 2 px frame, corners r 4.5, its box with the soft shadow x 14-73, y 181-228 on
+  the HUD grid's left and bottom edges, hud.md; was centre 65,185, 84 x 64 inside 3 px; the blips at 0.72 of their
+  old size, the arrow 0.6, the N kept inside the frame; same range, so ~177 units a pixel standing, and the same
+  RAM: the recorded lists' buffers are unchanged and use less): the map turns with the camera
   (the camera's view is up, like GTA) or stays north up (R on the pause map toggles it); Mario a white arrow in the
   middle pointing where he (or his car) faces; an "N" badge on the frame where north is; blips: power stars (gold,
   collected ones grey; a pointer past the star when it is beyond the range, clamped to the edge along its true direction;
@@ -49,6 +53,69 @@ texel on a 300 m place, 121 units at 1:1 scale) in the RAM part, <= 64 KB + the 
 texels, <= 256 KB, in the ROM. Labels: IA8 strips (white letters on a dark halo, 12 px em), <= 18, the most important
 roads first (class, then length), anchored at the middle of the longest stretch. Generation: ~0.6-1 s per place.
 
+## The fine level (big levels, worlds; 2026-12-07)
+
+The radar showed ~110 units per pixel while Mario stands (R_WALK 4600 over RAD_HW 42 px; ~177 over the compact 26). In a world level 0 has ~300-480
+units per texel: the radar magnified it 3-4x into blurry blocks, and the pause map at its last zoom step showed level 1
+at ~5 px a texel. So when level 1 is coarser than 1.3 x 105 units, buildMap paints a **third level at 105 units per
+texel** (2x2 supersampled, same palette; Manhattan mid 24 x 24 tiles = 576 KB ROM, +2 s generation) after the label
+strips in ROM, map version 2 (FORMAT_NOTES M3).
+
+- **Tile caches** (e64_map.c `struct TCache`): the radar's 40 tiles (40 KB, main pool before the page cache,
+  `e64_map_cache_alloc`), the pause map's 112 tiles borrowed with level 1. `tc_get` reads a tile with one 1 KB
+  `dma_read` within a per-frame budget (radar 6, pause 24), LRU, and never overwrites a slot used this frame or the last
+  (SM64 builds frame N+1 while the RDP may still draw frame N's list). Prefetch: the ring just outside the radar.
+- **Level choice**: the finest level whose texel is >= ~2/3 of a radar pixel (with hysteresis): fine on foot, level 1
+  (from the cache, ROM) at car speed, level 0 otherwise. Tiles not in yet: level 0 is drawn under them for that frame
+  (`radarMissing` counts those frames: 2 at boot, 0 while gliding across borders at 80 units a frame).
+- Pause: zoomed past 1.25 px per level-1 texel the fine level is drawn, level 1 under missing tiles.
+- **Paths on a fine level**: the dashed footway line (dash 2.2 texels) became stipple along every sidewalk at 1 m a
+  texel: at < 4 m per dash it is a soft solid line (alpha 0.5).
+- Cost: ares Manhattan mid 8 views 30.1 mean / 29.8 min fps (29.9 / 29.8 before). `tools/mapimage.mjs --world` previews
+  the fine level (`l2mid.png`); tests/world/map_shots.py now has `pause_zoom_max` and reads radarLevel / tileLoads.
+
+## The continuous world's map (2026-12-07)
+
+A continuous world (docs/CONTINUOUS_WORLD.md) is 10 x 10 km around a 655 m core; the core's map covers only the core,
+so outside it the radar was blank and the pause map a small square in the void. `web/js/n64/cwmap.js` (called by
+tools/cworld.mjs, header 0x50) paints a map of the whole big grid in the same look from the fetched tiles' scenes
+(water polygons + waterways, landcover parks / forest / pitches, plazas, roads by class, buildings, trees, hill shading
+from the sampler's heights on the 1024-unit grid, the world border as void + edge line). Format: CONTINUOUS_WORLD.md
+"Map block".
+
+- **Levels**: a pyramid from 576 units a texel (5.76 m) up to >= 4096 (NYC 7x7, 14x14, 28x28, 56x56 tiles). Painted in
+  blocks of 8 x 8 tiles with a 14-texel margin (the shore's distance field, shadows and wide strokes cross block edges
+  without seams), supersampled 3x3 (4x4 for the coarse levels). Generalized by scale: roads from secondary up on the
+  coarsest, from tertiary / residential on the next, all but paths on the finest; minimum widths x0.45..0.9.
+- **Building edges and shadows only below 4 m a texel**: at 5-6 m a texel they made every block a speckle of dark
+  edges, which the radar's 3-4x bilinear magnification turned into noise (and they cost 25 % of the ROM).
+- **64 colours** (one TLUT for all levels): next to 256 nothing visible changes, the coded tiles get ~20 % smaller.
+- **Size is the constraint**: Manhattan at 5 m a texel is ~3.8 M texels of real detail. MIO0 (SM64's decompress) got
+  only 1.4x, per-tile deflate -9 ~2.1x (its dynamic tables cost ~15 % of a 1 KB tile). The block's own codec (E64Z:
+  LZ77 inside a tile, static Huffman tables shared by all tiles, special distances 32 / 31 / 33 / 64 for the row above)
+  matches deflate with a ~100-line decoder. Budget points measured (all levels, NYC): finest 512 / 64 colours 1.51 MB,
+  576 1.27 MB (chosen), 640 1.06 MB; with building edges at 512 / 256 colours 2.26 MB.
+- **Base** (e64_map.c): `cw_map_init` (from `e64_map_cache_alloc`) reads the head, the TLUT and builds two 2^11-entry
+  decode tables (8 KB); the radar's 40-tile cache is shared with the core's fine level. A tile load = one 16-byte DMA
+  for its index entry + one for the data + `z_decode` + `osWritebackDCache` (the RDP reads RAM); one-colour tiles are
+  filled by the CPU. A coded load counts 2 of the frame's budget (radar 6, pause 24).
+- **Drawing**: the continuous map first (its TLUT), then the core's tiles cut to the core's rectangle inset by one texel
+  (the core map's border texels are void + edge line: cut, the continuous map shows there) with the core's TLUT. The
+  radar skips the continuous map while its view is all inside the core; outside the core its range is 7000 / 12000
+  units (walk / car) instead of 4600 / 9800 (less magnification of the coarser map). Missing tiles: the next coarser
+  level is drawn under them. The pause map gets 6-8 zoom steps (whole area .. about the core's old x8, opening near the
+  core's old x2) and the level with about a texel a pixel; the core's map is drawn once its texel is >= 0.5 px, its
+  street names only then.
+- **The page cache of a continuous world is small** (~390 KB in NYC after the map's ~50 KB): `e64_cache_borrow` needs
+  size + 256 KB, so the core's level 1 (~280 KB) never fits there (it did not before either: `detailLoaded` -1). The
+  pause map then borrows only a continuous-map tile cache (128 tiles, down to 48 if less fits); the core shows level 0.
+- **Costs** (ares, NYC, 3 street spots outside the core): radar 0.54-0.59 ms CPU (`hudTicks`; the core's spawn 0.60),
+  game CPU +0.5 ms, 29.9-30.1 fps radar on and off; pause map 5.2 ms (opening) / 6.9 ms (whole area) CPU, 30 fps.
+- Tests: `tests/n64/cwmap_test.mjs` (codec round trip, layout, every tile decodes, colours), `tests/world/cw_map_shots.py`
+  (mupen: radar at far spots + pause map zooms; exit 1 if the map block never draws), `tests/world/ares_cw_map.py`.
+- Seen in the data: the NYC area has a ~1.4 x 1.6 km patch east of the East River (world x ~250k..390k, z ~30k..190k)
+  with no roads or buildings in the fetched scene; the map shows plain ground there.
+
 ## The radar (e64_map.c)
 
 - Drawn in the HUD's orthographic view with a 1/4 scale in the modelview: vertices in quarter pixels (the RDP's own
@@ -58,14 +125,57 @@ roads first (class, then length), anchored at the middle of the longest stretch.
   frame must be at least 0.414 x the corner radius wide).
 - The fixed parts (soft shadow, void, inner darkening, frame, its light outer line) are recorded once into static display
   lists (b_flush writes into static vertex arrays while recording; `osWritebackDCache` after).
-- Blips are texture rectangles from one 64 x 16 RGBA32 icon atlas painted once in C (4x4 supersampled vector shapes),
-  one texture load for all, whole-pixel positions: crisp in every emulator. The arrow (it turns) is 2 triangles + outline.
+- Blips, Mario's arrow and the N are the HUD kit's vector icons (e64_hud.c `hud_map_icon`, below "Sharp icons"): the
+  N in the counters' TITLE style, the rest recorded once and replayed under a matrix. (They were texture rectangles
+  from a 64 x 16 RGBA32 atlas until 2026-12-09: "crisp" only at 320 x 240.)
 - Objects are scanned every 4th frame from `gObjectPool` (bhvStar / bhvStarSpawnCoordinates (a transparent-star model =
   collected), bhvHiddenRedCoinStar counts towards the total, bhvRedCoin, bhvE64Car minus the one Mario drives).
 - `gE64Map` (e64.h) is the state the tests read: radar frames, mode, range, the first star's blip on screen, the pause page,
   view, zoom, the marker, `hudTicks` / `pauseTicks` (CPU time, osGetCount), `hidden` (bit 0 off; bits 1.. leave parts out
   for cost attribution), `testPress` / `testStick` (ares has no pad over GDB: buttons pressed through the game's own
   controllers; the game never sets them).
+
+## Sharp icons (2026-12-09)
+
+Some elements of the minimap were very pixelated, the N for north most of all; all of them had to look sharper.
+The blips, the marker, the chevrons and the N badge were **texture rectangles** from
+a 64 x 16 atlas painted at the radar's size: GLideN64 and Glide64mk2 sample a texrect at the N64's 320 x 240 and blow
+it up, so at 1280 x 960 each was a mosaic of 4 x 4 blocks (the N a 9 px grey coin with a 3.6 px blocky
+"N"). The map tiles (filtered triangles), the arrow and the frame (triangles) were already drawn at the output
+resolution.
+
+- **Icons** (`hud_map_icon(id, x, y, k, ux, uy)`, `enum E64MapIcon` in e64_hud.h): the counters' look -- a soft shadow
+  down-right, a dark outline (0A1430 / the coin's and star's own dark), lit from the top left, a glint. The star is
+  hk_star's faceted star (3.5 px, the collected one grey and 0.82x), the red coin hk_coin_kind's (2 px + outline,
+  12-gons; 0.66x when it sits on the edge beyond the range), the car a blue rounded body with windscreen and rear
+  window turned the way the car faces (it was an upright box), the marker a lit magenta diamond with a white heart,
+  Mario's arrow a dart with its left half lit and the right in shade (+ a shadow replayed 0.35 / 0.5 px down-right,
+  so it stays down-right while the arrow turns), the chevrons white with an outline, the pointer past a far star a
+  gold wedge under the star turned outwards.
+- **Recorded once, replayed**: all nine are recorded at the first use at MI_REC = 4 x the radar's size about (0, 0)
+  into one pool (155 commands, 306 vertices: `gE64MapIconUse`, bit 31 = one did not fit) and replayed with a matrix
+  that turns (the icon's up -> (ux, uy) on screen), scales by k / 4 and moves: a replay is one `guMtxF2L` + 3
+  commands of CPU (the atlas was made because building the blips' triangles every frame cost ~0.8 ms in ares; a
+  replay builds none). The 4x recording gives the vertices 1/16 px precision: exact at
+  1280 x 960. The pause map replays the same icons at 1.5x (the legend 1.15-1.4x).
+- **The N**: `hud_text(E64F_SMALL, .., "N", &gHudTitle)` -- Fredoka Bold, white with the glyph's own outline and the
+  soft shadow, cap 5.8 px, no plate (hud.md: no dark plates behind text), drawn *under* the blips; when a star blip
+  sits where the N would be (the star north beyond the range, the usual case north up) the N slides along the edge
+  out from under it (`n_clear`, 8.6 px apart). The pause map's compass N is the same letter (cap 7).
+- **The frame**: its inner edge (over the map) gets a 0.35 px alpha ramp: no stair steps round the rounded corners at
+  1280 x 960. The rest of the frame was already triangles with a soft outer line.
+- **Order**: the static under-list, the tiles, the static over-list in the radar's own states (`st_*`), then
+  `st_end()` and the kit's `hud_begin()` .. `hud_end()` for the N, the blips and the arrow (the kit pushes its own
+  1/4 matrix: never nest the two).
+- **Test**: test_map.py walks the radar's commands of the last frame (`gE64Map.dlStart` / `dlEnd`, following the lists
+  they call) and fails on any texture rectangle or `G_TF_POINT`; it also checks the icon pool. test_glyphs.py knows
+  e64_map.c (the N must be in SMALL).
+- Cost: RAM the pool 6.4 KB - the atlas 4 KB (main pool 4,825,088 -> 4,824,320 bytes: 768 bytes); ROM 1.5 KB smaller
+  (the atlas painter's code is gone).
+- Not changed: the pause map's street names are still 1:1 IA8 texrects (point sampled: blocky at 1280 x 960), and
+  its words are SM64's menu font.
+- Review sheet: `tests/base/map_states.sh` (old base in out/base/old) -> out/tests/map_states/
+  `1_old_vs_new.jpg` (1:1 GLideN64 / Glide64mk2 / native 2x), `2_zoom3x.jpg`, `3_pause.jpg`.
 
 ## The pause map
 
@@ -99,7 +209,8 @@ measurement under load: RSP <= 29.5, CPU <= 31 ms); Manhattan A/B (radar on / of
 27.0; overview RSP 25.4 / 24.4, CPU 30.6 / 29.8 (29.9 / 30.1 fps). One Tokyo play_test part segfaulted (mupen, rc -11)
 once; the rerun passed.
 
-RAM: the RAM part +~66 KB (struct + TLUT + level 0), static: atlas 4 KB, frame display lists ~6 KB, code ~14 KB. While
+RAM: the RAM part +~66 KB (struct + TLUT + level 0), static: the icon pool 6.4 KB (e64_hud.c; was the atlas, 4 KB), frame
+display lists ~6 KB, code ~14 KB. While
 paused the page cache lends ~256-300 KB. ROM: + ~260-300 KB per level (level 1 + labels).
 
 ## Gotchas met
@@ -121,4 +232,7 @@ paused the page cache lends ~256-300 KB. ROM: + ~260-300 KB per level (level 1 +
 
 GLideN64, Glide64mk2 (mupen64plus) and ares all draw the radar and the pause map the same (out/look/minimap/: tokyo_gliden64,
 tokyo_glide64, tokyo_ares). Nothing relies on framebuffer reads, depth tricks, LOD or unusual combiners: CI8 + TLUT
-bilinear triangles, RGBA32 / IA8 texrects at 1:1, shaded XLU triangles and the scissor.
+bilinear triangles, shaded XLU triangles (the kit's combine: shade x prim alpha, the same in both cycles), the kit's
+IA8 glyphs, the scissor; on the pause map IA8 label texrects at 1:1. **Texture rectangles look right only at
+320 x 240**: the plugins sample them at the N64's resolution, so anything small that must look sharp at 1280 x 960 is
+triangles (hud.md's rule; it bit the radar's atlas, 2026-12-09).

@@ -4,13 +4,13 @@
 // texture loads (and bytes), display list commands. Prints the mean / 95th percentile / max.
 //   node tests/n64/view_cost.mjs out/roms/<name>.blob
 import fs from 'node:fs';
-import { parseHeader, runDisplayList, parseCollision } from '../../web/js/n64/dlsim.js';
+import { parseHeader, runDisplayList, parseCollision, blobOffset } from '../../web/js/n64/dlsim.js';
 
 const file = process.argv[2];
 const FAR = Number(process.argv[3] || 0); // extra view distance limit (simulates lodFar on every chunk)
 let blob = new Uint8Array(fs.readFileSync(file));
 if (file.endsWith('.z64')) {
-  const dv = new DataView(blob.buffer), B = 0x01000000;
+  const dv = new DataView(blob.buffer), B = blobOffset(blob);
   const size = dv.getUint32(B + 4) >= 2 ? dv.getUint32(B + 0x54) : dv.getUint32(B + 8); // (v2: + the streamed pages)
   blob = blob.slice(B, B + size);
 }

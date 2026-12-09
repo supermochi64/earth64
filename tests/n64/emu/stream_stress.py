@@ -68,7 +68,7 @@ def script(h):
         for i in range(n):
             px, pz = ax + (bx - ax) * i / n, az + (bz - az) * i / n
             fy = E.floor_height(h)
-            E.set_mario_pos(h, px, max(fy, -20000) + 400, pz)
+            E.set_mario_pos(h, px, max(fy, E.NO_FLOOR) + 400, pz)
             h.w16(h.syms["gMarioStates"] + E.Mario.FACE_YAW, yaw)
             for k in range(3):
                 h.wf32(h.syms["gMarioStates"] + E.Mario.VEL + 4 * k, 0.0)

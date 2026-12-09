@@ -248,6 +248,10 @@ export function composeGround(scene, { light = makeLight(scene), res = 0.15, tex
   // how green the neighbourhood is (~4 m): dark photo patches among lawns are tree shadows on grass
   const greenNear = boxBlur(Float32Array.from(veg, (v) => (v ? 1 : 0)), nx, nz, Math.max(2, Math.round(2 / res)), 2);
   const dryB = C.arid;
+  // town ground the per-texel photo classes below decided (cleaned up as regions afterwards)
+  const pcls = new Uint8Array(N);
+  // (dark ground right beside a building is mostly the photo's own building shadow or lean, not a parking lot)
+  const dBld = distanceField(bmask, nx, nz, res, 8);
   let natCount = 0;
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
     const k = j * nx + i, m0 = mat[k];
@@ -271,6 +275,7 @@ export function composeGround(scene, { light = makeLight(scene), res = 0.15, tex
       if (!fall) continue;
     }
     if (m0 !== MAT.PHOTO && m0 !== MAT.GRASS && m0 !== MAT.PLAZA) continue;
+    if (!urban) pcls[k] = 2;
     const xm = X0 + i * res, zm = Z0 + j * res;
     const r = photo[k * 3], g = photo[k * 3 + 1], b = photo[k * 3 + 2], l = lum[k];
     const mx = Math.max(r, g, b), mn = Math.min(r, g, b), sat = mx ? (mx - mn) / mx : 0;
@@ -281,11 +286,12 @@ export function composeGround(scene, { light = makeLight(scene), res = 0.15, tex
     else if (sl > 40 && veg[k] !== 1 && (!urban || m0 === MAT.PHOTO && dens[k] < 0.3)) m = MAT.ROCK;
     else if (m0 === MAT.GRASS) { if (!urban) m = sl > 30 ? MAT.SCRUB : dryB > 0.55 ? MAT.DRYGRASS : MAT.GRASS; }
     else if (urban) {
+      if (m0 === MAT.PHOTO || m0 === MAT.PLAZA) pcls[k] = 1;
       if (r > b + 26 && l > 95 && sat > 0.18) m = dryB > 0.6 ? MAT.SAND : MAT.DIRT;
       else if (l < 125 && greenNear[k] > 0.2 && dens[k] < 0.45) m = MAT.LAWN;
       else if (!region.europe && r > b + 10 && l < 100) m = greenNear[k] > 0.25 && dryB < 0.5 ? MAT.LAWN : MAT.SOIL;
       // leftover town ground: no smeared photo up close -- dark grey lots are asphalt, light ones concrete
-      else if ((m0 === MAT.PHOTO || m0 === MAT.PLAZA && !region.europe) && sat < 0.16 && l < 92) m = MAT.ASPHALT;
+      else if ((m0 === MAT.PHOTO || m0 === MAT.PLAZA && !region.europe) && sat < 0.16 && l < 92) m = dBld[k] < 6 ? MAT.PLAZA : MAT.ASPHALT;
       else if (m0 === MAT.PHOTO && sat < 0.16) m = MAT.PLAZA;
       else if (m0 === MAT.PHOTO) m = g >= r && g >= b * 0.95 ? MAT.LAWN : MAT.DIRT;
       else continue;
@@ -297,6 +303,11 @@ export function composeGround(scene, { light = makeLight(scene), res = 0.15, tex
     else m = dryB > 0.5 ? MAT.DRYGRASS : MAT.SCRUB;
     if (m !== m0) { mat[k] = m; natCount++; }
   }
+
+  // ---- town leftovers as regions: the per-texel classes above follow the photo's tree crowns, shadows and building
+  // lean, which painted camouflage blotches of asphalt / soil / dirt over pavements (Manhattan, Tokyo). Islands
+  // smaller than a real lot / bed / lawn join the class around them, then the edges are smoothed.
+  cleanTownIslands(mat, pcls, nx, nz, res, 1);
 
   // ---- plazas and pedestrian areas
   // (mapped plazas and promenades: in Latin America the Portuguese pavement, worn as the 'cobble' pattern)
@@ -347,7 +358,7 @@ export function composeGround(scene, { light = makeLight(scene), res = 0.15, tex
   // sidewalks first (they lose against everything else)
   for (const ri of roadInfo) if (ri.drivable) {
     const half = (s, t) => Math.max(ri.L[s] + (ri.L[s + 1] - ri.L[s]) * t, ri.R[s] + (ri.R[s + 1] - ri.R[s]) * t) + ri.SW[s] * (1 - t) + ri.SW[s + 1] * t;
-    strokeLine(ri.pts, (s, t) => half(s, t), (k, a, d, s) => { if (mat[k] === MAT.PHOTO || mat[k] === MAT.PLAZA || mat[k] === MAT.CANOPY || mat[k] === MAT.GRASS || mat[k] === MAT.LAWN) { if (mat[k] === MAT.PHOTO || mat[k] === MAT.PLAZA || veg[k] === 0) { mat[k] = MAT.SIDEWALK; frame[k] = ri.fr[s]; } } });
+    strokeLine(ri.pts, (s, t) => half(s, t), (k, a, d, s) => { if (pcls[k] || mat[k] === MAT.PHOTO || mat[k] === MAT.PLAZA || mat[k] === MAT.CANOPY || mat[k] === MAT.GRASS || mat[k] === MAT.LAWN) { if (pcls[k] || mat[k] === MAT.PHOTO || mat[k] === MAT.PLAZA || veg[k] === 0) { mat[k] = MAT.SIDEWALK; frame[k] = ri.fr[s]; } } });
   }
   // paths and pedestrian streets
   for (const ri of roadInfo) if (!ri.drivable) {
@@ -433,7 +444,11 @@ export function composeGround(scene, { light = makeLight(scene), res = 0.15, tex
       const r = photo[k * 3], g = photo[k * 3 + 1], b = photo[k * 3 + 2], l = lum[k];
       if (l > 115 && r >= b + 6 && r >= g - 6) mat[k] = MAT.BEACH;
       else if (dS[k] < 3 && l > 80 && Math.max(r, g, b) - Math.min(r, g, b) < 24) mat[k] = MAT.ROCK;
+      if (pcls[k] !== 1) pcls[k] = 2;
     }
+    // natural ground classified per texel (and the beach test): the same island clean-up as in town -- parasols,
+    // towels and people on a beach, cars on a track, single bushes were speckles of rock / grass / soil
+    cleanTownIslands(mat, pcls, nx, nz, res, 2);
     for (let k = 0; k < N; k++) {
       if (waterMask[k]) { if (mat[k] !== MAT.ROOF) mat[k] = MAT.WATER; continue; }
       if (dW[k] < 1.6 && mat[k] !== MAT.ROOF && mat[k] !== MAT.ASPHALT && (dens[k] > 0.05 || mat[k] === MAT.SIDEWALK || mat[k] === MAT.PLAZA)) mat[k] = MAT.QUAY;
@@ -825,6 +840,10 @@ export function composeGround(scene, { light = makeLight(scene), res = 0.15, tex
   const dB = distanceField(bmask, nx, nz, res, 3);
   // the photo at ~1 m (natural ground follows it: rock bands, field textures, dry patches), its shadows lifted
   const blurP = [0, 1, 2].map((q) => boxBlur(Float32Array.from({ length: N }, (_, k) => photo[k * 3 + q]), nx, nz, Math.max(1, Math.round(0.45 / res)), 2));
+  // the same photo over ~6 m: what the ground there is like, without the small things lying on it (parasols and
+  // towels on a beach, people, cars on a track, a dark bush on scree); natural ground leans to it where the 1 m
+  // colour strays far from it, so those turn into soft blotches no more
+  const blurW = [0, 1, 2].map((q) => boxBlur(blurP[q], nx, nz, Math.max(2, Math.round(2.4 / res)), 2));
   const rgb = new Uint8ClampedArray(N * 3);
   const gs = light.groundSun, gsh = light.groundShadow;
   const markCol = region.america ? [222, 222, 214] : [232, 232, 226], markYCol = C.country === 'kr' || C.country === 'cn' ? [232, 186, 52] : [228, 176, 48];
@@ -840,6 +859,13 @@ export function composeGround(scene, { light = makeLight(scene), res = 0.15, tex
         const l = lum[k];
         const lift = l < 90 ? 1 + (90 - l) / 90 * 0.35 : 1;
         c = c.map((v) => v * lift);
+        // (a deep photo shadow is the sky's blue: grey it and lift it further -- the Lincoln Memorial's own shadow in
+        // the photo baked a navy strip round its terrace, against our sun from another side)
+        // (a 45-grey shadow comes out ~2.2x: mid stone grey, never navy)
+        if (l < 90) {
+          const t = (90 - l) / 90, g = (c[0] + c[1] + c[2]) / 3, w = Math.min(1, 2 * t);
+          c = c.map((v, q) => (v + (g * [1.03, 1, 0.95][q] - v) * w) * (1 + 1.4 * t));
+        }
       }
       rgb[k * 3] = c[0]; rgb[k * 3 + 1] = c[1]; rgb[k * 3 + 2] = c[2];
       if (m === MAT.ROOF) continue;
@@ -857,10 +883,20 @@ export function composeGround(scene, { light = makeLight(scene), res = 0.15, tex
       } else if (NATURAL.has(m)) {
         const pal = tintOf(m).mean, w8 = NAT_PHOTO[m];
         let pc = [blurP[0][k], blurP[1][k], blurP[2][k]];
+        {
+          const wc = [blurW[0][k], blurW[1][k], blurW[2][k]], ws = wc[0] + wc[1] + wc[2] + 24;
+          const dev = (Math.abs(pc[0] - wc[0]) + Math.abs(pc[1] - wc[1]) + Math.abs(pc[2] - wc[2])) / ws;
+          const t = Math.max(0, Math.min(1, (dev - 0.05) / 0.15)) * (m === MAT.ROCK || m === MAT.SCREE ? 0.6 : 1);
+          if (t > 0) pc = pc.map((v, q) => v + (wc[q] - v) * t);
+        }
         const pl = (pc[0] + pc[1] + pc[2]) / 3, ql = (pal[0] + pal[1] + pal[2]) / 3;
         // the photo's brightness only half (its own sun and shadows), its hue fully
         const tl = ql * 0.5 + Math.max(pl, ql * 0.45) * 0.5;
         pc = pc.map((v) => (v / Math.max(8, pl)) * tl);
+        // (in the photo's own deep shadows its hue is the sky's blue, not the ground's: a lawn in a tall building's
+        // shadow came out navy -- the Lincoln Memorial's terrace foot; there the palette's hue takes over)
+        const dk = Math.max(0, Math.min(1, (ql * 0.62 - pl) / (ql * 0.3)));
+        if (dk > 0) pc = pc.map((v, q) => v * (1 - dk) + (pal[q] / Math.max(8, ql)) * tl * dk);
         c = pal.map((v, q) => v * (1 - w8) + pc[q] * w8);
       } else {
         const tex = tintOf(m);
@@ -925,7 +961,9 @@ export function composeGround(scene, { light = makeLight(scene), res = 0.15, tex
     const f = frames[frame[k]], dx = xm - f[0], dz = zm - f[1];
     const u = dx * f[2] + dz * f[3], v = -dx * f[3] + dz * f[2];
     // coarse texels lose the joints: a little more contrast keeps the paving readable from afar
-    const gain = (PAT_GAIN[m] ?? 1) * (texelM > 0.1 ? 1 + Math.min(0.8, (texelM - 0.1) * 5) : 1);
+    // (paving keeps its joints by more contrast; natural ground has none: there a coarse texel fades the pattern -- its tile repeat showed as a
+    // lattice over whole hillsides and beaches from the overview cameras, Rio)
+    const gain = (PAT_GAIN[m] ?? 1) * (texelM <= 0.1 ? 1 : NATURAL.has(m) || MACRO[m] ? Math.max(0.45, 1 - (texelM - 0.1) * 1.6) : 1 + Math.min(0.8, (texelM - 0.1) * 5));
     samplePattern(p, u, v, texelM, pr, gain);
     // paint edges: the raster's coverage is soft (one raster texel); finer texels sharpen it
     if (texelM < res * 0.8 && (markCov[k] > 0 || markCov[Math.min(N - 1, k + 1)] > 0 || markCov[Math.max(0, k - 1)] > 0 || markCov[Math.min(N - 1, k + nx)] > 0 || markCov[Math.max(0, k - nx)] > 0)) {
@@ -1027,6 +1065,57 @@ export function distanceField(mask, nx, nz, res, cap = 10) {
     d[k] = Math.min(v, cap);
   }
   return d;
+}
+
+// Town ground classified per texel from the photo (pcls[k] = 1) -> coherent regions. Connected regions of one
+// material smaller than its minimum area (m2) take the material that borders them most (among the town classes;
+// else plaza); two rounds (a merged island can make its neighbour big enough), then a 5x5 mode filter on the
+// town texels softens the ragged photo edges.
+const TOWN_MIN_M2 = { [MAT.ASPHALT]: 45, [MAT.DIRT]: 30, [MAT.SOIL]: 30, [MAT.SAND]: 20, [MAT.LAWN]: 8, [MAT.PLAZA]: 10 };
+function cleanTownIslands(mat, pcls, nx, nz, res, sel) {
+  const N = nx * nz, a2 = res * res;
+  const lab = new Int32Array(N), stack = new Int32Array(N);
+  const cnt = new Uint32Array(32);
+  for (let round = 0; round < 2; round++) {
+    lab.fill(0);
+    let next = 0;
+    for (let s0 = 0; s0 < N; s0++) {
+      if (pcls[s0] !== sel || lab[s0]) continue;
+      const m = mat[s0], id = ++next;
+      let sp = 0, n = 0, first = 0;
+      stack[sp++] = s0; lab[s0] = id;
+      cnt.fill(0);
+      // (the visited texels are kept in `stack` itself: [0, n) region, read back below)
+      while (first < sp) {
+        const k = stack[first++]; n++;
+        const i = k % nx, j = (k - i) / nx;
+        for (let q = 0; q < 4; q++) {
+          const ii = q === 0 ? i - 1 : q === 1 ? i + 1 : i, jj = q === 2 ? j - 1 : q === 3 ? j + 1 : j;
+          if (ii < 0 || jj < 0 || ii >= nx || jj >= nz) continue;
+          const kk = jj * nx + ii;
+          if (pcls[kk] === sel && mat[kk] === m) { if (!lab[kk]) { lab[kk] = id; stack[sp++] = kk; } }
+          else if (pcls[kk] === sel || sel === 1 && (mat[kk] === MAT.SIDEWALK || mat[kk] === MAT.PLAZA)) cnt[pcls[kk] === sel ? mat[kk] : MAT.PLAZA]++;
+          else if (sel === 2 && mat[kk] !== MAT.ROOF && mat[kk] !== MAT.WATER) cnt[mat[kk]]++;
+        }
+      }
+      if (n * a2 >= (sel === 1 ? TOWN_MIN_M2[m] ?? 10 : 5)) continue;
+      let best = sel === 1 ? MAT.PLAZA : m, bc = 0;
+      for (let v = 0; v < 32; v++) if (v !== m && cnt[v] > bc) { bc = cnt[v]; best = v; }
+      for (let q = 0; q < sp; q++) mat[stack[q]] = best;
+    }
+  }
+  // 5x5 mode filter on the town texels (only town classes vote)
+  const out = mat.slice();
+  for (let j = 2; j < nz - 2; j++) for (let i = 2; i < nx - 2; i++) {
+    const k = j * nx + i;
+    if (pcls[k] !== sel) continue;
+    cnt.fill(0);
+    for (let dj = -2; dj <= 2; dj++) for (let di = -2; di <= 2; di++) { const kk = k + dj * nx + di; if (pcls[kk] === sel) cnt[mat[kk]]++; }
+    let best = mat[k], bc = 0;
+    for (let v = 0; v < 32; v++) if (cnt[v] > bc) { bc = cnt[v]; best = v; }
+    if (bc >= 13) out[k] = best;
+  }
+  mat.set(out);
 }
 
 // majority filter for small label rasters (labels 0..max), 3x3

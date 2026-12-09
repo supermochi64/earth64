@@ -1,7 +1,7 @@
 # Denmark (DK)
 
 Shared Nordic basics are in `regions/nordic.md`; sign shapes in `regions/europe_vienna_signs.md`. The Faroe Islands
-(FO) and Greenland (GL) have their own pages. = general field knowledge, not spelled out by a source.
+(FO) and Greenland (GL) have their own pages. Some details are general field knowledge, not spelled out by a source.
 
 ## 1. Languages and scripts on the street
 

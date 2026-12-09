@@ -105,7 +105,18 @@ export function chooseMetersPerUnit(sizeMeters, mode = 'auto') {
   const fit = side / (2 * LEVEL_HALF_UNITS);
   if (mode === 'fit') return fit;
   if (typeof mode === 'number' && mode > 0) return Math.max(mode, fit);
+  if (isWorld(sizeMeters, mode)) return 0.01;
   return Math.max(0.01, fit);
+}
+
+/** The biggest side of a seamless world (docs/WORLD_STREAMING.md: up to +-80000 units at 0.01 m per unit). */
+export const WORLD_MAX_METERS = 1600;
+
+/** Real size ('real') for an area too big for one level (> ~300 m): a seamless world that streams in region by
+ *  region as Mario moves (blob version 4), up to WORLD_MAX_METERS a side. */
+export function isWorld(sizeMeters, mode) {
+  const side = Math.max(sizeMeters.w, sizeMeters.h);
+  return mode === 'real' && side > 2 * LEVEL_HALF_UNITS * 0.01 && side <= WORLD_MAX_METERS;
 }
 
 /** Human description of a scale for the UI. */

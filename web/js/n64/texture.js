@@ -126,6 +126,38 @@ export function quantize(texels, n, colors = 256) {
   return { palette, index, colors: centers.length };
 }
 
+// Indices for a palette by error diffusion (Floyd-Steinberg, serpentine): any patch keeps the texels' own mean colour,
+// so textures with their own few colours (the near ground's 16-colour sub-tiles) meet their neighbours without a step
+// and gradients don't band (A-004: plain nearest colours posterised the photo and showed every sub-tile's edge).
+export function ditherIndex(texels, w, h, palette, colors, ERR = 8) {
+  const P = [];
+  for (let k = 0; k < colors; k++) { const v = palette[k]; P.push([((v >> 11) & 31) * 255 / 31, ((v >> 6) & 31) * 255 / 31, ((v >> 1) & 31) * 255 / 31]); }
+  const e = Float32Array.from(texels.subarray(0, w * h * 3));
+  const index = new Uint8Array(w * h);
+  const add = (i, j, r, g, b, f) => {
+    if (i < 0 || i >= w || j >= h) return;
+    const o = (j * w + i) * 3;
+    e[o] = Math.max(-40, Math.min(295, e[o] + r * f)); e[o + 1] = Math.max(-40, Math.min(295, e[o + 1] + g * f)); e[o + 2] = Math.max(-40, Math.min(295, e[o + 2] + b * f));
+  };
+  for (let j = 0; j < h; j++) {
+    const dir = j & 1 ? -1 : 1;
+    for (let n = 0; n < w; n++) {
+      const i = dir > 0 ? n : w - 1 - n, o = (j * w + i) * 3;
+      let k = 0, bd = Infinity;
+      for (let q = 0; q < colors; q++) {
+        const d = (P[q][0] - e[o]) ** 2 + (P[q][1] - e[o + 1]) ** 2 + (P[q][2] - e[o + 2]) ** 2;
+        if (d < bd) { bd = d; k = q; }
+      }
+      index[j * w + i] = k;
+      // (only small errors spread: bridging a wide gap between two palette colours put dark specks into roads)
+      const cl = (v) => Math.max(-ERR, Math.min(ERR, v));
+      const r = cl(e[o] - P[k][0]), g = cl(e[o + 1] - P[k][1]), b = cl(e[o + 2] - P[k][2]);
+      add(i + dir, j, r, g, b, 7 / 16); add(i - dir, j + 1, r, g, b, 3 / 16); add(i, j + 1, r, g, b, 5 / 16); add(i + dir, j + 1, r, g, b, 1 / 16);
+    }
+  }
+  return index;
+}
+
 export function u16be(arr) {
   const out = new Uint8Array(arr.length * 2);
   for (let i = 0; i < arr.length; i++) { out[i * 2] = arr[i] >> 8; out[i * 2 + 1] = arr[i] & 0xFF; }
@@ -164,8 +196,16 @@ export function gradeFn({ saturation = 1.12, contrast = 1.06, gamma = 0.97 } = {
   };
 }
 
-export function packTexels(texels, w, h, fmt) {
+export function packTexels(texels, w, h, fmt, { dither = false } = {}) {
   const n = w * h;
+  if (fmt === 'ci4' && dither) {
+    // (error-diffused: see ditherIndex)
+    const { palette, colors } = quantize(texels, n, 16);
+    const index = ditherIndex(texels, w, h, palette, colors);
+    const bytes = new Uint8Array((n + 1) >> 1);
+    for (let i = 0; i < n; i++) bytes[i >> 1] |= (index[i] & 15) << ((i & 1) ? 0 : 4);
+    return { fmt, w, h, bytes, palette: u16be(palette.subarray(0, 16)) };
+  }
   if (fmt === 'ci8') {
     const { palette, index } = quantize(texels, n, 256);
     return { fmt, w, h, bytes: index, palette: u16be(palette) };

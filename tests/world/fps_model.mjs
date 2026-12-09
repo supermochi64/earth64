@@ -7,7 +7,7 @@
 // CAMS_JSON: cams.py's list ({ name, on, pos, focus, mario }); an entry's camAt (where ares_prof found the camera)
 // is used as the eye when present (calibration).  -> JSON: [{ name, eye, f: { features }, pred: { rsp, cpu, fps } }]
 import fs from 'node:fs';
-import { parseHeader, parseCollision, runDisplayList } from '../../web/js/n64/dlsim.js';
+import { parseHeader, parseCollision, runDisplayList, blobOffset } from '../../web/js/n64/dlsim.js';
 
 const args = process.argv.slice(2);
 const argOf = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d; };
@@ -17,7 +17,7 @@ const FOV = 45;
 
 let blob = new Uint8Array(fs.readFileSync(file));
 if (/\.z64$/i.test(file)) {
-  const at = 0x01000000;
+  const at = blobOffset(blob);
   const hd = parseHeader(blob.subarray(at, at + 0x100));
   blob = blob.slice(at, at + Math.max(hd.imageSize || 0, hd.totalSize));
 }

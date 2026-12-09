@@ -15,6 +15,15 @@ sys.path.insert(0, os.environ.get("E64_ARES_TOOLS", os.path.join(os.path.dirname
 import ares_run  # noqa: E402
 import aresgdb  # noqa: E402
 
+
+def _blob_at(f):
+    """where the level blob starts: 8 MB (bases since Dec 2026) or 16 MB (older ROMs)"""
+    for at in (0x00800000, 0x01000000):
+        f.seek(at)
+        if f.read(4) == b"E64L":
+            return at
+    return 0x01000000
+
 ROM, OUT = sys.argv[1], sys.argv[2]
 os.makedirs(OUT, exist_ok=True)
 port = int(os.environ.get("E64_ARES_PORT", "9471"))
@@ -25,7 +34,7 @@ for line in subprocess.run([nm, ROM[:-4] + ".elf"], capture_output=True, text=Tr
     if len(p) == 3:
         syms.setdefault(p[2], int(p[0], 16) & 0xFFFFFFFF)
 with open(ROM, "rb") as f:
-    f.seek(0x01000000)
+    f.seek(_blob_at(f))
     head = f.read(0x80)
 spawn = struct.unpack(">hhh", head[0x24:0x2A])
 TICK_MS = 1000.0 / 46875000.0

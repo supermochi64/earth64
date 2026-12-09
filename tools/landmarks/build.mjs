@@ -13,6 +13,7 @@ import { makeVoxels, aoAt } from './lib/ao.mjs';
 import { encodeLandmark, decodeLandmark, LM_FORMAT } from '../../web/js/n64/lmasset.js';
 import { renderImpostor } from './lib/impostor.mjs';
 import { signedArea } from '../../web/js/n64/geom.js';
+import { checkAsset, judge } from './check.mjs';
 
 const ROOT = new URL('../../', import.meta.url);
 // the research list (docs/knowledge/landmarks/landmarks.json): ids, positions, OSM elements, tiers -- the manifest
@@ -84,6 +85,10 @@ export async function buildOne(id, { log = console.log } = {}) {
         // (a coarse LOD's big triangle on a curved surface -- a far dome -- has its centre inside the near model:
         // then the vertex itself, lifted off the surface along its normal)
         if (V.at(pa) === 2) for (const lift of [0.6, 1.5, 2.5]) { const pb = [0, 1, 2].map((k) => v.p[k] + v.n[k] * V.vs * lift); if (V.at(pb) !== 2) { pa = pb; break; } }
+        // (a vertex buried under the grade -- a wall run down into the ground -- would bake the ground plane's full
+        // occlusion and smear it up the whole face: it samples 1 m over the grade instead; the face's foot then reads
+        // like any wall's foot)
+        if (v.p[1] < 0 && Math.abs(v.n[1]) < 0.7) pa = [pa[0], Math.max(pa[1], 1), pa[2]];
         let aoV = ao(pa, v.n);
         // (and the vertex itself lifted off its surface: the inward sample of a coarse tier's big triangle on a curved
         // shell -- a mid / far prang, dome or tower -- lands inside the near model's hollow shell and reads dark; the
@@ -174,8 +179,18 @@ export async function buildOne(id, { log = console.log } = {}) {
   if (texBytes > (SPEC.budget?.texBytes ?? BUDGET.texBytes)) warn.push(`textures ${texBytes} bytes > ${BUDGET.texBytes}`);
   for (const t of Object.values(textures)) if (t.w * t.h * (t.fmt === 'ci4' ? 0.5 : t.fmt === 'ci8' ? 1 : 2) > (t.fmt === 'rgba16' ? 4096 : 2048)) throw new Error(`texture ${t.w}x${t.h} ${t.fmt} does not fit TMEM`);
   for (const [k, t] of Object.entries(textures)) if ((t.w & (t.w - 1)) || (t.h & (t.h - 1))) warn.push(`texture ${k} ${t.w}x${t.h}: not a power of two`);
+  // ---- the in-depth model check (check.mjs): see-through faces, cracks, z-fighting, normals, layers, floating parts
+  let model = null;
+  if (!process.argv.includes('--fast')) {
+    const r = checkAsset(back);
+    model = judge(id, r);
+    for (const w of r.warnings) warn.push(`model: ${w}`);
+  }
   log(`${id}: near ${stats.near.tris} / mid ${stats.mid.tris} / far ${stats.far.tris} triangles, collision ${col.length}, ${Object.keys(textures).length} textures ${(texBytes / 1024).toFixed(1)} KB, asset ${(bytes.length / 1024).toFixed(1)} KB, ${Date.now() - t0} ms${warn.length ? '\n  WARN ' + warn.join('\n  WARN ') : ''}`);
-  return { bytes, entry, header, warn };
+  if (model && !model.ok) {
+    console.error(`${id}: MODEL CHECK FAILED (node tools/landmarks/check.mjs ${id} --png out/look/check: magenta = see-through)\n  ERROR ${model.errors.join('\n  ERROR ')}`);
+  }
+  return { bytes, entry, header, warn, modelOk: !model || model.ok };
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
@@ -198,6 +213,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   for (const id of ids) {
     try {
       const r = await buildOne(id);
+      if (!r.modelOk) failed++;
       if (check) continue;
       fs.writeFileSync(new URL(r.entry.file, OUT), r.bytes);
       idx.landmarks = idx.landmarks.filter((e) => e.id !== id).concat([r.entry]).sort((a, b) => a.id.localeCompare(b.id));

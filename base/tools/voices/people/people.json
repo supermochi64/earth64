@@ -1,0 +1,17 @@
+{
+ "_doc": "The townspeople's cries and screams (docs/knowledge/engineering/voices.md \"The townspeople\"): four designed voices (two men, two women; text descriptions of vocal traits, no names, nothing cloned or recorded) x six lines, spoken by Qwen3-TTS VoiceDesign (made offline, six takes per line). make_people.py picks (picks.json), trims, sets the pitch, levels and writes people/ship/*.wav; synth_sounds.py turns those into the bank AIFFs.",
+ "voices": {
+  "man_a": {"seed": 5101, "design": "A man in his late twenties speaking American English: an ordinary, medium-pitched male voice, a little husky, natural and unpolished, a regular guy on the street."},
+  "man_b": {"seed": 5202, "design": "A heavyset man in his fifties speaking American English: a deep, rough, chesty male voice with a gravelly edge, a regular passer-by."},
+  "woman_a": {"seed": 5303, "design": "A young woman in her twenties speaking American English: a clear, bright, medium-high female voice, natural and unpolished, a regular passer-by."},
+  "woman_b": {"seed": 5404, "design": "A woman in her forties speaking American English: a warm, slightly low, full female voice with a little rasp, a regular passer-by."}
+ },
+ "slots": [
+  {"name": "ow", "max": 0.55, "how": "Someone just punched them in the face without warning. They cry out once in sudden, sharp pain: one short, loud, involuntary yelp, nothing else.", "say": {"man_a": "Ow!", "man_b": "Ow!", "woman_a": "Ow!", "woman_b": "Ow!"}},
+  {"name": "ugh", "max": 0.55, "how": "A hard punch to the stomach knocks the air out of them: one short, strained, pained grunt, nothing else.", "say": {"man_a": "Ugh!", "man_b": "Ugh!", "woman_a": "Ugh!", "woman_b": "Ugh!"}},
+  {"name": "agh", "max": 0.6, "how": "Hit hard on the head, they cry out once in pain through gritted teeth: short, loud and angry, nothing else.", "say": {"man_a": "Agh!", "man_b": "Agh!", "woman_a": "Agh!", "woman_b": "Agh!"}},
+  {"name": "down", "max": 1.0, "how": "A brutal blow knocks them off their feet: a long, loud, agonized cry of pain as they fall to the ground.", "say": {"man_a": "Aaaargh!", "man_b": "Aaaargh!", "woman_a": "Aaaah!", "woman_b": "Aaaargh!"}},
+  {"name": "scream", "max": 1.2, "how": "Terrified, running for their life from an attacker: one long, loud, piercing scream of pure panic.", "say": {"man_a": "Aaaaaah!", "man_b": "Aaaaaah!", "woman_a": "Aaaaaaah!", "woman_b": "Aaaaaah!"}},
+  {"name": "help", "max": 0.8, "how": "In a panic, running away from an attacker, they shout for help at the top of their lungs, desperate and terrified.", "say": {"man_a": "Help!", "man_b": "Help!", "woman_a": "Help!", "woman_b": "Help!"}}
+ ]
+}

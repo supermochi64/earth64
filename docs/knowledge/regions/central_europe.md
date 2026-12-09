@@ -2,7 +2,7 @@
 
 For PL, CZ, SK, HU and LT, LV, EE. All are EU: EU plates, recycling containers, EU-style shopping streets
 (see `europe_vienna_signs.md`). The socialist housing estates link them to `post_soviet.md`, but with Latin script.
- = general field knowledge not spelled out by a source here.
+Some details are general field knowledge not spelled out by a source here.
 
 ## Shared
 

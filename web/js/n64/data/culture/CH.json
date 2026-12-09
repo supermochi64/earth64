@@ -72,11 +72,11 @@
   "brandsGeneric": ["green cross pharmacy", "yellow post box", "yellow PostAuto coach", "red-white SBB train", "Swiss railway clock with red second hand", "Swiss flag square red with white cross", "yellow hiking signpost", "yellow pedestrian crossing"],
   "props": [
     { "id": "post_box", "desc": "yellow Swiss Post letter box on a wall or post", "where": "post offices, corners, village centres", "per100m": 0.3, "colors": ["#ffcc00", "#000000"], "size": [0.4, 0.3, 0.5], "priority": 1 },
-    { "id": "fountain", "desc": "stone or cast-iron fountain with a trough, a column and running drinking water (observed: on most squares and many corners)", "where": "squares, street corners, villages", "per100m": 0.2, "colors": ["#8a8a84", "#3e4a3e"], "size": [2.5, 1, 1.8], "priority": 1 },
+    { "id": "fountain", "desc": "stone or cast-iron fountain with a trough, a column and running drinking water (on most squares and many corners)", "where": "squares, street corners, villages", "per100m": 0.2, "colors": ["#8a8a84", "#3e4a3e"], "size": [2.5, 1, 1.8], "priority": 1 },
     { "id": "pharmacy_sign", "desc": "lit green cross projecting from the facade", "where": "pharmacies", "per100m": 0.1, "colors": ["#00a651", "#ffffff"], "size": [0.6, 0.1, 0.6], "priority": 2 },
     { "id": "flag_pole", "desc": "Swiss flag (square, red with a white cross) and canton flags on poles, balconies and windows", "where": "houses, squares, hotels", "per100m": 0.5, "colors": ["#da291c", "#ffffff"], "size": [0.1, 0.1, 6], "priority": 1 },
     { "id": "bus_stop_pole", "desc": "stop sign on a pole with timetable; yellow marking on the road", "where": "bus routes, PostAuto stops in villages", "per100m": 0.2, "colors": ["#ffcc00", "#9a9a9a"], "size": [0.5, 0.1, 2.6], "priority": 2 },
-    { "id": "bin", "desc": "green dog-waste bag dispenser with a small bin on a post (Robidog type, observed), plus grey litter bins", "where": "residential streets, park edges", "per100m": 1, "colors": ["#2e7d32", "#6d6d6d"], "size": [0.3, 0.3, 1.4], "priority": 2 },
+    { "id": "bin", "desc": "green dog-waste bag dispenser with a small bin on a post (Robidog type), plus grey litter bins", "where": "residential streets, park edges", "per100m": 1, "colors": ["#2e7d32", "#6d6d6d"], "size": [0.3, 0.3, 1.4], "priority": 2 },
     { "id": "recycling_container", "desc": "collection point with metal containers for glass by colour, aluminium and tins", "where": "near supermarkets, village edges", "per100m": 0.1, "colors": ["#2f7d32", "#7b4a2a", "#ffffff"], "size": [1.5, 1.5, 1.7], "priority": 3 },
     { "id": "tram_pole", "desc": "tram catenary masts in Zurich, Basel, Bern, Geneva", "where": "tram streets", "per100m": 3, "colors": ["#5e6266"], "size": [0.3, 0.3, 8], "priority": 2 },
     { "id": "hiking_signpost", "desc": "yellow pointed blades with black text and walking times, white location plate with name and altitude; Bergwanderweg tips white-red-white", "where": "village edges, stations, path junctions", "per100m": 0.05, "colors": ["#f9d300", "#000000", "#ffffff", "#da291c"], "size": [0.6, 0.15, 2.5], "priority": 1 },
@@ -86,7 +86,7 @@
   ],
   "vehicles": {
     "taxi": "no national colour; any car with a 'TAXI' roof sign",
-    "bus": "yellow PostAuto coaches (three-tone horn on mountain routes); city buses and trams in city colours (Zurich blue-white, Basel green, Bern red: observed)",
+    "bus": "yellow PostAuto coaches (three-tone horn on mountain routes); city buses and trams in city colours (Zurich blue-white, Basel green, Bern red)",
     "twoWheelers": 0.1,
     "iconic": ["yellow PostAuto", "red SBB trains", "rack railways and cable cars", "Zurich blue tram", "small Alpine transporters and tractors"],
     "plate": "white with black characters, no EU band: canton code + up to 6 digits 'ZH 123456'; front 300x80 mm without shields; rear 500x110 or 300x160 mm with Swiss shield and canton shield"

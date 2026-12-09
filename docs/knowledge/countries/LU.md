@@ -1,7 +1,7 @@
 # Luxembourg (LU)
 
 Compact page. Shared Benelux patterns are in `regions/benelux.md`, European signs in `regions/europe_vienna_signs.md`.
- marks general field knowledge that no fetched source spells out.
+Some details are general field knowledge that no fetched source spells out.
 
 ## 1. Languages and scripts on the street
 

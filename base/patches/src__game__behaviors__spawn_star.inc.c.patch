@@ -1,0 +1,14 @@
+diff --git a/src/game/behaviors/spawn_star.inc.c b/src/game/behaviors/spawn_star.inc.c
+index 9a0ee30..8176590 100644
+--- a/src/game/behaviors/spawn_star.inc.c
++++ b/src/game/behaviors/spawn_star.inc.c
+@@ -146,7 +146,8 @@ void bhv_hidden_red_coin_star_init(void) {
+         spawn_object(o, MODEL_TRANSPARENT_STAR, bhvRedCoinStarMarker);
+     }
+ 
+-    count = count_objects_with_behavior(bhvRedCoin);
++    // Earth 64: a seamless world spawns its red coins region by region -- count those not collected yet
++    count = gE64World.on ? e64_world_red_left() : count_objects_with_behavior(bhvRedCoin);
+     if (count == 0) {
+         struct Object *star = spawn_object_abs_with_rot(o, 0, MODEL_STAR, bhvStar,
+                                                         o->oPosX, o->oPosY, o->oPosZ, 0, 0, 0);

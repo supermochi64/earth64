@@ -7,7 +7,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { webcrypto } from 'node:crypto';
 
-import { makeFrame, lonLatToPixel, pixelToLonLat, chooseMetersPerUnit, tileRange, metersPerPixel } from '../../web/js/geo/proj.js';
+import { makeFrame, lonLatToPixel, pixelToLonLat, chooseMetersPerUnit, isWorld, tileRange, metersPerPixel } from '../../web/js/geo/proj.js';
 import {
   signedArea, makeOuter, makeHole, clipRingToRect, clipPolylineToRect, cleanRing, isSelfIntersecting, repairPolygon,
   pointInPolygon, area, convexHull, polylineLength,
@@ -58,6 +58,15 @@ test('scale choice', () => {
   assert.equal(chooseMetersPerUnit({ w: 250, h: 200 }), 0.01);
   near(chooseMetersPerUnit({ w: 600, h: 300 }), 0.02, 1e-12);
   near(chooseMetersPerUnit({ w: 150, h: 100 }, 'fit'), 0.005, 1e-12);
+  // real size: a level up to 300 m, a seamless world (isWorld) up to 1.6 km, shrunk beyond
+  assert.equal(chooseMetersPerUnit({ w: 250, h: 200 }, 'real'), 0.01);
+  assert.equal(isWorld({ w: 250, h: 200 }, 'real'), false);
+  assert.equal(chooseMetersPerUnit({ w: 1200, h: 900 }, 'real'), 0.01);
+  assert.equal(isWorld({ w: 1200, h: 900 }, 'real'), true);
+  assert.equal(isWorld({ w: 1200, h: 900 }, 'auto'), false);
+  near(chooseMetersPerUnit({ w: 1200, h: 900 }), 0.04, 1e-12);
+  assert.equal(isWorld({ w: 2000, h: 900 }, 'real'), false);
+  near(chooseMetersPerUnit({ w: 2000, h: 900 }, 'real'), 2000 / 30000, 1e-12);
 });
 
 // ------------------------------------------------------------------ polygons

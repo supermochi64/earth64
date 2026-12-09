@@ -1,0 +1,572 @@
+{
+ "_doc": "Earth 64 character voices (docs/knowledge/engineering/voices.md). One slot per distinct sound of Mario's voice bank; 'ids' = the vanilla SOUND_BANK_VOICE sound ids that play the slot for Dario/Trump/Elon (e64_chars.c remaps them to 0x40 + slot). 'say' = the line per character; 'how' = the delivery, appended to the character's voice description; 'max' = longest the clip may be (s), about Mario's own length. kind 'snore' slots are synthesised (make_voices.py), not spoken. The descriptions name vocal traits only, never a person: the voices are designed impressions, not clones.",
+ "voices": {
+  "dario": {
+   "seed": 4101,
+   "design": "A friendly, chubby young man in his thirties speaking American English. Warm, soft, slightly high and bright tenor voice with a gentle nasal tone and clear, precise articulation. Speaks quickly and earnestly with nerdy, curious enthusiasm, a little breathless and excitable, like a kind scientist who just discovered something wonderful. Even when excited, his voice stays natural and warm, never squeaky.",
+   "anchor": "Oh, this is wonderful! So, if we just scale it up a little more, it gets better and better. Honestly? It's really quite fascinating. Okay, let's go!",
+   "anchorPick": "anchor_6.wav",
+   "ref": {
+    "f0": 165,
+    "range": 1.0,
+    "formant": 1.0
+   },
+   "dsp": {
+    "f0": 160,
+    "range": 1.1,
+    "formant": 1.02,
+    "presence": 2.0,
+    "nasal": 0.15
+   }
+  },
+  "trump": {
+   "seed": 4202,
+   "design": "A man in his late seventies from Queens, New York City, with a strong New York accent. A hoarse, gravelly, throaty voice with a pinched, nasal tone, as if talking through pursed lips; mid-low pitch that swoops up on emphasized words and falls at the end. Speaks in short, punchy bursts with huge emphatic stress and stretched-out vowels; boastful, supremely confident, a theatrical showman. Even when he exclaims, his voice stays low, chesty and rough, never high or squeaky.",
+   "anchor": "Folks, this is going to be tremendous. Believe me. Nobody has ever seen a jump like this. Huge! A beautiful jump. Everybody says so. Wrong! Sad.",
+   "anchorPick": "anchor_0.wav",
+   "ref": {
+    "f0": 132,
+    "range": 1.15,
+    "formant": 0.96
+   },
+   "dsp": {
+    "f0": 128,
+    "range": 1.25,
+    "formant": 0.98,
+    "rasp": 0.5,
+    "nasal": 0.8,
+    "warm": 2.0
+   }
+  },
+  "elon": {
+   "seed": 4303,
+   "design": "A man in his early fifties speaking American English with a faint South African accent. A medium-pitched, soft, slightly nasal and breathy voice, flat and deadpan. Speaks fast but hesitantly, with little stammers and pauses, and an awkward, giggly short laugh; a nerdy engineer who is understated, then suddenly excited. Even when excited, his voice stays in its normal low-medium range, never squeaky.",
+   "anchor": "So, uh, the thing is... we're going to, um, go to Mars. Yeah. It's, uh, actually pretty straightforward, from a physics standpoint. Heh heh. Okay. Let's go.",
+   "anchorPick": "anchor_3.wav",
+   "ref": {
+    "f0": 128,
+    "range": 0.85,
+    "formant": 1.0
+   },
+   "dsp": {
+    "f0": 128,
+    "range": 0.8,
+    "breath": 0.3,
+    "nasal": 0.35,
+    "rasp": 0.15
+   }
+  }
+ },
+ "slots": [
+  {
+   "name": "jump1",
+   "ids": [
+    0
+   ],
+   "mario": "yah",
+   "max": 0.35,
+   "how": "He makes one short effortful grunt as he jumps, a single syllable.",
+   "say": {
+    "dario": "Hup!",
+    "trump": "Hah!",
+    "elon": "Hup."
+   }
+  },
+  {
+   "name": "jump2",
+   "ids": [
+    1
+   ],
+   "mario": "wah",
+   "max": 0.4,
+   "how": "He makes one short, quick exclamation as he jumps.",
+   "say": {
+    "dario": "Hop!",
+    "trump": "Huge!",
+    "elon": "Yep!"
+   }
+  },
+  {
+   "name": "jump3",
+   "ids": [
+    2,
+    41,
+    42
+   ],
+   "mario": "hoo",
+   "max": 0.4,
+   "how": "He makes one short, quick exclamation as he jumps.",
+   "say": {
+    "dario": "Hey!",
+    "trump": "Whoo!",
+    "elon": "Hm!"
+   }
+  },
+  {
+   "name": "hoohoo",
+   "ids": [
+    3
+   ],
+   "mario": "hoo-hoo (double jump)",
+   "max": 0.6,
+   "how": "Excited and bouncy, he jumps a second time, higher.",
+   "say": {
+    "dario": "Up we go!",
+    "trump": "Bigly!",
+    "elon": "Let's go!"
+   }
+  },
+  {
+   "name": "yahoo",
+   "ids": [
+    4,
+    43,
+    44,
+    45
+   ],
+   "mario": "yahoo (triple/long jump)",
+   "max": 0.9,
+   "how": "He exclaims with triumphant joy, flying high through the air.",
+   "say": {
+    "dario": "Exponential!",
+    "trump": "Tremendous!",
+    "elon": "To Mars!"
+   }
+  },
+  {
+   "name": "waha",
+   "ids": [
+    46
+   ],
+   "mario": "waha",
+   "max": 1.0,
+   "how": "He exclaims happily, flying through the air.",
+   "say": {
+    "dario": "Scaling!",
+    "trump": "So much winning!",
+    "elon": "Haha, epic!"
+   }
+  },
+  {
+   "name": "yippee",
+   "ids": [
+    47
+   ],
+   "mario": "yippee",
+   "max": 0.9,
+   "how": "He cheers with delight.",
+   "say": {
+    "dario": "Fascinating!",
+    "trump": "Beautiful!",
+    "elon": "That's awesome!"
+   }
+  },
+  {
+   "name": "uh",
+   "ids": [
+    5,
+    37
+   ],
+   "mario": "uh (bonk, soft fall)",
+   "max": 0.35,
+   "how": "He grunts once, surprised, as he bumps into something.",
+   "say": {
+    "dario": "Oof!",
+    "trump": "Ugh!",
+    "elon": "Uh-"
+   }
+  },
+  {
+   "name": "hrmm",
+   "ids": [
+    6,
+    38
+   ],
+   "mario": "hrmm (lifts something)",
+   "max": 0.45,
+   "how": "He strains briefly, lifting something heavy, a closed-mouth grunt.",
+   "say": {
+    "dario": "Hnnn!",
+    "trump": "Hmmph!",
+    "elon": "Hrmm."
+   }
+  },
+  {
+   "name": "wah2",
+   "ids": [
+    7,
+    39
+   ],
+   "mario": "wah (throw)",
+   "max": 0.4,
+   "how": "He throws something hard with a quick shout.",
+   "say": {
+    "dario": "There!",
+    "trump": "Get out!",
+    "elon": "Yeet!"
+   }
+  },
+  {
+   "name": "whoa",
+   "ids": [
+    8
+   ],
+   "mario": "whoa (slips off a ledge)",
+   "max": 0.7,
+   "how": "He is startled, losing his balance at a ledge.",
+   "say": {
+    "dario": "Whoa whoa!",
+    "trump": "Whoa, whoa!",
+    "elon": "Whoa, uh-"
+   }
+  },
+  {
+   "name": "eeuh",
+   "ids": [
+    9
+   ],
+   "mario": "eeuh (climbs up a ledge)",
+   "max": 0.55,
+   "how": "He strains, pulling himself up onto a ledge, an effortful groan.",
+   "say": {
+    "dario": "Nngh, up!",
+    "trump": "Hrrgh!",
+    "elon": "Nnngh."
+   }
+  },
+  {
+   "name": "attacked",
+   "ids": [
+    10
+   ],
+   "mario": "attacked (takes damage)",
+   "max": 1.0,
+   "how": "He is hit and cries out in pain and protest.",
+   "say": {
+    "dario": "Ouch!",
+    "trump": "Ow! Wrong!",
+    "elon": "Ow! Uh-"
+   }
+  },
+  {
+   "name": "ooof",
+   "ids": [
+    11
+   ],
+   "mario": "ooof (knocked down, hard landing)",
+   "max": 0.5,
+   "how": "He is knocked down hard, the air pushed out of him.",
+   "say": {
+    "dario": "Oof!",
+    "trump": "Oof!",
+    "elon": "Oof."
+   }
+  },
+  {
+   "name": "herewego",
+   "ids": [
+    12
+   ],
+   "mario": "here we go (star get, chosen)",
+   "max": 1.25,
+   "how": "He celebrates proudly, ready for the next adventure.",
+   "say": {
+    "dario": "Let's do this!",
+    "trump": "Tremendous, folks!",
+    "elon": "Yeah... okay!"
+   }
+  },
+  {
+   "name": "yawn",
+   "ids": [
+    13
+   ],
+   "mario": "yawning",
+   "max": 1.2,
+   "how": "He yawns deeply and sleepily, a long drawn-out yawn sound with no words.",
+   "say": {
+    "dario": "Ahhh-hmm...",
+    "trump": "Ahhhh... hmm.",
+    "elon": "Hahhh... mm."
+   }
+  },
+  {
+   "name": "snore1",
+   "ids": [
+    14
+   ],
+   "mario": "snore in",
+   "max": 0.9,
+   "kind": "snore",
+   "part": "in"
+  },
+  {
+   "name": "snore2",
+   "ids": [
+    15
+   ],
+   "mario": "snore out",
+   "max": 0.45,
+   "kind": "snore",
+   "part": "out"
+  },
+  {
+   "name": "waaaooow",
+   "ids": [
+    16
+   ],
+   "mario": "waaaooow (falls far, thrown)",
+   "max": 1.5,
+   "how": "He cries out in alarm, falling from a great height, a long fading cry.",
+   "say": {
+    "dario": "Whoaaaa!",
+    "trump": "Noooooo!",
+    "elon": "Whoaaa-oh no!"
+   }
+  },
+  {
+   "name": "haha",
+   "ids": [
+    17,
+    54
+   ],
+   "mario": "ha-ha (lands, laughs); so long-a Bowser",
+   "max": 1.0,
+   "how": "He laughs, pleased with himself.",
+   "say": {
+    "dario": "Ha ha!",
+    "trump": "Ha! Beautiful.",
+    "elon": "Heh heh heh."
+   }
+  },
+  {
+   "name": "uh2",
+   "ids": [
+    19
+   ],
+   "mario": "uh (lets go, slides)",
+   "max": 0.3,
+   "how": "He makes a tiny grunt.",
+   "say": {
+    "dario": "Hmf.",
+    "trump": "Uh.",
+    "elon": "Uh."
+   }
+  },
+  {
+   "name": "onfire",
+   "ids": [
+    20
+   ],
+   "mario": "on fire (burnt)",
+   "max": 1.1,
+   "how": "His pants are on fire and he yelps frantically in pain.",
+   "say": {
+    "dario": "Hot hot hot!",
+    "trump": "Hot! Very hot!",
+    "elon": "Ow ow ow, hot!"
+   }
+  },
+  {
+   "name": "dying",
+   "ids": [
+    21
+   ],
+   "mario": "dying",
+   "max": 1.6,
+   "how": "He collapses, defeated, a long sad groan fading away.",
+   "say": {
+    "dario": "Oh no... ohhh.",
+    "trump": "Sad! Very sad.",
+    "elon": "Uh... oh no."
+   }
+  },
+  {
+   "name": "pant",
+   "ids": [
+    18,
+    22,
+    24,
+    25,
+    26
+   ],
+   "mario": "panting (low health, cold)",
+   "max": 0.55,
+   "how": "He is out of breath and panting heavily, no words, just two quick breaths.",
+   "say": {
+    "dario": "Hah... hah.",
+    "trump": "Hah... hah.",
+    "elon": "Hhh... hhh."
+   }
+  },
+  {
+   "name": "cough",
+   "ids": [
+    23,
+    27,
+    28,
+    29
+   ],
+   "mario": "coughing (smoke, gas)",
+   "max": 0.6,
+   "how": "He coughs once, short and dry.",
+   "say": {
+    "dario": "Ahem!",
+    "trump": "Ahem!",
+    "elon": "Hm-hm."
+   }
+  },
+  {
+   "name": "punch1",
+   "ids": [
+    30
+   ],
+   "mario": "punch yah",
+   "max": 0.3,
+   "how": "He punches with one sharp, short battle cry.",
+   "say": {
+    "dario": "Hah!",
+    "trump": "Hah!",
+    "elon": "Hah!"
+   }
+  },
+  {
+   "name": "punch2",
+   "ids": [
+    31
+   ],
+   "mario": "punch hoo",
+   "max": 0.4,
+   "how": "He punches again with one sharp, short battle cry.",
+   "say": {
+    "dario": "Hyah!",
+    "trump": "Boom!",
+    "elon": "Hyah!"
+   }
+  },
+  {
+   "name": "punch3",
+   "ids": [
+    36
+   ],
+   "mario": "kick wah",
+   "max": 0.4,
+   "how": "He kicks with a sharp, short battle cry.",
+   "say": {
+    "dario": "Hiya!",
+    "trump": "Bang!",
+    "elon": "Hup!"
+   }
+  },
+  {
+   "name": "mamamia",
+   "ids": [
+    32
+   ],
+   "mario": "mamma mia (knocked flat)",
+   "max": 0.8,
+   "how": "He picks himself up, annoyed and dismayed.",
+   "say": {
+    "dario": "Oh dear.",
+    "trump": "Terrible!",
+    "elon": "Oh, man."
+   }
+  },
+  {
+   "name": "groundpound",
+   "ids": [
+    34
+   ],
+   "mario": "ground pound",
+   "max": 0.4,
+   "how": "He slams down with one short, heavy grunt.",
+   "say": {
+    "dario": "Hup!",
+    "trump": "Hmph!",
+    "elon": "Hmph!"
+   }
+  },
+  {
+   "name": "drowning",
+   "ids": [
+    35
+   ],
+   "mario": "drowning",
+   "max": 1.1,
+   "how": "He is running out of air underwater, gasping and gurgling in panic.",
+   "say": {
+    "dario": "Blub... help!",
+    "trump": "Glub... help!",
+    "elon": "Blub, blub- uh-"
+   }
+  },
+  {
+   "name": "doh",
+   "ids": [
+    48
+   ],
+   "mario": "doh",
+   "max": 0.55,
+   "how": "He is annoyed at his own mistake.",
+   "say": {
+    "dario": "Oops!",
+    "trump": "Wrong!",
+    "elon": "Not ideal."
+   }
+  },
+  {
+   "name": "gameover",
+   "ids": [
+    49
+   ],
+   "mario": "game over",
+   "max": 1.0,
+   "how": "He says it slowly and gravely.",
+   "say": {
+    "dario": "Game over. Hmm.",
+    "trump": "Game over. Sad!",
+    "elon": "Game over. Reboot."
+   }
+  },
+  {
+   "name": "twirl",
+   "ids": [
+    52
+   ],
+   "mario": "twirl bounce",
+   "max": 0.5,
+   "how": "He spins through the air, delighted.",
+   "say": {
+    "dario": "Wheee!",
+    "trump": "Wheee!",
+    "elon": "Wheee!"
+   }
+  },
+  {
+   "name": "snore3",
+   "ids": [
+    53
+   ],
+   "mario": "long snoring",
+   "max": 1.8,
+   "kind": "snore",
+   "part": "long"
+  },
+  {
+   "name": "tired",
+   "ids": [
+    55
+   ],
+   "mario": "I'm-a tired",
+   "max": 1.0,
+   "how": "He is drowsy and sluggish.",
+   "say": {
+    "dario": "So sleepy...",
+    "trump": "Low energy.",
+    "elon": "Need... sleep."
+   }
+  }
+ ],
+ "_doc_anchor": "anchor: a longer sentence spoken with the designed voice; the best take is the character's voice reference for the spoken lines (made offline; a designed voice, not a recording).",
+ "_doc_budget": "ROM: the base must end below BLOB_ROM (10 MB); the three voice sets share ~0.5 MB (16 kHz ADPCM, 9 bytes per 16 samples, ~9 KB a second). Keep every clip at or under 'max'; make_voices.py speeds up (down to x0.8) or cuts what is longer."
+}

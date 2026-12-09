@@ -5,12 +5,12 @@
 // stand on, looking over the city).
 //   node tests/n64/look_views.mjs out/roms/<name>.z64 [N] > out/roms/<name>.views.json
 import fs from 'node:fs';
-import { parseHeader, parseCollision } from '../../web/js/n64/dlsim.js';
+import { parseHeader, parseCollision, blobOffset } from '../../web/js/n64/dlsim.js';
 import { sm64Normal } from '../../web/js/n64/terrain.js';
 
 const rom = new Uint8Array(fs.readFileSync(process.argv[2]));
 const N = Number(process.argv[3] || 6);
-const at = 0x01000000;
+const at = blobOffset(rom);
 const size = new DataView(rom.buffer).getUint32(at + 8);
 const blob = rom.slice(at, at + size);
 const h = parseHeader(blob);

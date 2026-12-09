@@ -48,7 +48,77 @@ export function parseHeader(blob) {
     const o = off(h.waterBoxes) + i * 12;
     h.waterList.push([0, 2, 4, 6, 8, 10].map((k) => dv.getInt16(o + k)));
   }
+  // version 3+: the PVS, scrolls and map pointers; version 4: the world (docs/WORLD_STREAMING.md)
+  if (h.version >= 3 && blob.length >= 0x94) { h.pvs = dv.getUint32(0x80); h.scrolls = dv.getUint32(0x84); h.scrollCount = dv.getUint32(0x88); h.map = dv.getUint32(0x8C); }
+  if (h.version >= 4) { h.worldAddr = dv.getUint32(0x90); h.world = parseWorld(blob, h.worldAddr); }
   return h;
+}
+
+// A world blob's E64World and its regions (blob version 4, docs/WORLD_STREAMING.md). blob: the whole image.
+// -> { version, regionSize, nx, nz, ..., regions: [{ i, j, draw, drawSize, col, colSize, chunkCount, pageCount,
+//      surfaceCount, objectCount, cellNodes, objBase, chunks: [...], pages: [...] }] } (chunks / pages as in
+//      parseHeader, region-local; page numbers local to the region)
+export function parseWorld(blob, addr) {
+  const dv = new DataView(blob.buffer, blob.byteOffset, blob.byteLength);
+  const o = addr & 0xFFFFFF;
+  const w = {
+    addr, version: dv.getUint16(o), regionSize: dv.getUint16(o + 2), nx: blob[o + 4], nz: blob[o + 5], drawRadius: blob[o + 6], colRadius: blob[o + 7],
+    x0: dv.getInt32(o + 8), z0: dv.getInt32(o + 0x0C), spawnX: dv.getInt32(o + 0x10), spawnZ: dv.getInt32(o + 0x14),
+    startI: dv.getUint16(o + 0x18), startJ: dv.getUint16(o + 0x1A), borderX: dv.getInt32(o + 0x1C), borderZ: dv.getInt32(o + 0x20),
+    maxChunks: dv.getUint16(o + 0x24), maxPages: dv.getUint16(o + 0x26), maxDrawBytes: dv.getUint32(o + 0x28), maxColBytes: dv.getUint32(o + 0x2C),
+    maxWindowSurfaces: dv.getUint32(o + 0x30), maxWindowNodes: dv.getUint32(o + 0x34), regionTable: dv.getUint32(o + 0x38),
+    maxWindowObjects: dv.getUint16(o + 0x3C), objectTotal: dv.getUint16(o + 0x3E),
+    redStarX: dv.getInt32(o + 0x40), redStarZ: dv.getInt32(o + 0x44), redStarY: dv.getInt16(o + 0x48), redCoins: blob[o + 0x4A], redStarParam: blob[o + 0x4B],
+    carVariants: blob[o + 0x4C], regions: [],
+  };
+  const rt = w.regionTable & 0xFFFFFF;
+  for (let k = 0; k < w.nx * w.nz; k++) {
+    const q = rt + k * 32;
+    if (q + 32 > blob.length) break;
+    const r = { i: k % w.nx, j: Math.floor(k / w.nx), draw: dv.getUint32(q), drawSize: dv.getUint32(q + 4), col: dv.getUint32(q + 8), colSize: dv.getUint32(q + 12),
+      chunkCount: dv.getUint16(q + 16), pageCount: dv.getUint16(q + 18), surfaceCount: dv.getUint16(q + 20), objectCount: dv.getUint16(q + 22),
+      cellNodes: dv.getUint32(q + 24), objBase: dv.getUint16(q + 28), chunks: [], pages: [] };
+    if (r.draw && r.draw + 24 * r.chunkCount + 16 * r.pageCount <= blob.length) {
+      for (let i = 0; i < r.chunkCount; i++) {
+        const c = r.draw + i * 24;
+        r.chunks.push({ minX: dv.getInt16(c), minZ: dv.getInt16(c + 2), maxX: dv.getInt16(c + 4), maxZ: dv.getInt16(c + 6), minY: dv.getInt16(c + 8), maxY: dv.getInt16(c + 10),
+          layer: blob[c + 12], lodFar: blob[c + 13], lodNear: blob[c + 14], flags: blob[c + 15], dl: dv.getUint32(c + 16), page: dv.getUint16(c + 20), altPage: dv.getUint16(c + 22) });
+      }
+      for (let i = 0; i < r.pageCount; i++) {
+        const g = r.draw + 24 * r.chunkCount + i * 16;
+        r.pages.push({ offset: dv.getUint32(g), size: dv.getUint32(g + 4), minX: dv.getInt16(g + 8), minZ: dv.getInt16(g + 10), maxX: dv.getInt16(g + 12), maxZ: dv.getInt16(g + 14) });
+      }
+    }
+    r.pageOf = (c) => (c.page ? r.pages[c.page - 1] || null : null);
+    w.regions.push(r);
+  }
+  return w;
+}
+
+const FORCE_TYPES = new Set([0x0004, 0x000E, 0x0024, 0x0025, 0x0027, 0x002C, 0x002D]);
+
+// A world region's collision block. -> { verts, tris: [{ type, v: [[x,y,z] x3], ids }], objects, water, errors }
+export function parseWorldCollision(blob, offset, size) {
+  const dv = new DataView(blob.buffer, blob.byteOffset, blob.byteLength);
+  const errors = [];
+  const out = { verts: [], tris: [], objects: [], water: [], errors };
+  if (offset + 16 > blob.length) { errors.push('collision block past the image'); return out; }
+  const nv = dv.getUint16(offset), nw = dv.getUint16(offset + 2), nt = dv.getUint32(offset + 4), no = dv.getUint16(offset + 8);
+  let p = offset + 16;
+  const need = 16 + ((nv * 6 + 3) & ~3) + nt * 8 + no * 12 + nw * 12;
+  if (((need + 15) & ~15) !== size) errors.push(`collision block: ${size} bytes, its counts make ${(need + 15) & ~15}`);
+  if (offset + need > blob.length) { errors.push('collision block runs past the image'); return out; }
+  for (let i = 0; i < nv; i++, p += 6) out.verts.push([dv.getInt16(p), dv.getInt16(p + 2), dv.getInt16(p + 4)]);
+  p = (p + 3) & ~3;
+  for (let i = 0; i < nt; i++, p += 8) {
+    const ids = [dv.getUint16(p), dv.getUint16(p + 2), dv.getUint16(p + 4)], type = dv.getUint16(p + 6);
+    if (ids.some((v) => v >= nv)) { errors.push(`collision index out of range (${ids})`); continue; }
+    if (FORCE_TYPES.has(type)) errors.push(`collision type ${hex(type)} needs a force`);
+    out.tris.push({ type, ids, v: ids.map((v) => out.verts[v]) });
+  }
+  for (let i = 0; i < no; i++, p += 12) out.objects.push({ type: dv.getUint16(p), x: dv.getInt16(p + 2), y: dv.getInt16(p + 4), z: dv.getInt16(p + 6), yaw: dv.getInt16(p + 8), param: dv.getUint16(p + 10) });
+  for (let i = 0; i < nw; i++, p += 12) out.water.push([0, 2, 4, 6, 8, 10].map((k) => dv.getInt16(p + k)));
+  return out;
 }
 
 // Parses the collision data. -> { verts, tris: [{ type, v: [[x,y,z] x3] }], water, errors }
@@ -65,7 +135,7 @@ export function parseCollision(blob, addr) {
   for (let i = 0; i < nv; i++) verts.push([rd(), rd(), rd()]);
   allVerts.push(...verts);
   const tris = [];
-  const FORCE = new Set([0x0004, 0x000E, 0x0024, 0x0025, 0x0027, 0x002C, 0x002D]);
+  const FORCE = FORCE_TYPES;
   for (;;) {
     const type = rd();
     if (type === 0x41) break;
@@ -357,13 +427,14 @@ export function validateBlob(blob, { maxErrors = 50, collect = false } = {}) {
       if (pg.offset % 16 || pg.offset < h.totalSize || pg.offset + pg.size > blob.length || pg.size % 16) errors.push(`page ${i + 1}: bad offset/size ${pg.offset}/${pg.size}`);
       maxPage = Math.max(maxPage, pg.size);
     });
-    if (maxPage !== h.maxPage) errors.push(`maxPage ${h.maxPage} != ${maxPage}`);
+    if (maxPage !== h.maxPage && h.version < 4) errors.push(`maxPage ${h.maxPage} != ${maxPage}`);
     h.chunks.forEach((c, i) => {
       if (c.page > h.pageCount || c.altPage > h.pageCount) errors.push(`chunk ${i}: page ${c.page}/${c.altPage} out of range`);
       if (c.page && (c.dl >>> 24) !== 0x0D) errors.push(`chunk ${i}: a paged display list not in segment 0x0D`);
     });
   }
   for (const k of ['chunkTable', 'collision', 'objects']) {
+    if (h.version >= 4 && k !== 'collision') { if (h[k] || h.chunkCount || h.objectCount || h.pageCount || h.waterBoxCount) errors.push(`world blob: ${k} / counts not 0`); continue; }
     if ((h[k] >>> 24) !== 0x0E) errors.push(`${k} not a segment 0x0E address`);
     if ((h[k] & 0xFFFFFF) % 8) errors.push(`${k} not 8-byte aligned`);
   }
@@ -401,5 +472,95 @@ export function validateBlob(blob, { maxErrors = 50, collect = false } = {}) {
     }
     if (collect) for (const t of r.tris) all.push(t);
   });
+  if (h.version >= 4) validateWorld(blob, h, errors, warnings, collect ? all : null);
   return { errors: [...new Set(errors)].slice(0, maxErrors), warnings: [...new Set(warnings)].slice(0, maxErrors), header: h, collision: col, tris: all };
+}
+
+// version 4 (docs/WORLD_STREAMING.md): E64World, every region's draw block (chunk -> page numbers, the pages'
+// display lists as in version 2/3, vertices inside the chunk boxes, region-local s16) and collision block
+function validateWorld(blob, h, errors, warnings, all) {
+  const w = h.world;
+  if (!w) { errors.push('world: no E64World'); return; }
+  const wo = w.addr & 0xFFFFFF;
+  if ((w.addr >>> 24) !== 0x0E || wo % 8 || wo + 0x60 > h.totalSize) errors.push('world: E64World address invalid');
+  if (w.version !== 1) errors.push(`world: version ${w.version}`);
+  if (!w.regionSize || w.regionSize % 1024) errors.push(`world: regionSize ${w.regionSize} not a multiple of 1024`);
+  if (!(w.nx >= 1 && w.nx <= 64 && w.nz >= 1 && w.nz <= 64)) errors.push(`world: ${w.nx} x ${w.nz} regions`);
+  if (w.drawRadius !== 2 || w.colRadius !== 1) errors.push(`world: radii ${w.drawRadius}/${w.colRadius}`);
+  if (w.x0 !== -(w.nx * w.regionSize) / 2 || w.z0 !== -(w.nz * w.regionSize) / 2) errors.push('world: the grid is not centred');
+  if ((w.regionTable >>> 24) !== 0x0E || (w.regionTable & 0xFFFFFF) % 8 || (w.regionTable & 0xFFFFFF) + 32 * w.nx * w.nz > h.totalSize) errors.push('world: region table address invalid');
+  if (w.startI >= w.nx || w.startJ >= w.nz) errors.push('world: start region outside the grid');
+  if (h.surfaceCount !== 2 || h.chunkCount || h.pageCount || h.objectCount || h.waterBoxCount) errors.push('world: the header holds more than the death plane');
+  if (w.redCoins > 8) errors.push(`world: ${w.redCoins} red coins`);
+  const R = w.regionSize, half = R / 2 + 4096;
+  let maxPage = 0, objects = 0, redCoins = 0, cars = 0;
+  const pageOwner = new Map();
+  for (const r of w.regions) {
+    const tag = `region ${r.i},${r.j}`;
+    // draw block
+    if (r.draw) {
+      if (r.draw % 16 || r.drawSize % 16 || r.draw < h.totalSize || r.draw + r.drawSize > blob.length) errors.push(`${tag}: draw block ${r.draw}/${r.drawSize} invalid`);
+      if (((24 * r.chunkCount + 16 * r.pageCount + 15) & ~15) !== r.drawSize) errors.push(`${tag}: draw block size ${r.drawSize} != its counts`);
+      if (r.drawSize > w.maxDrawBytes) errors.push(`${tag}: draw block bigger than maxDrawBytes`);
+    } else if (r.chunkCount || r.pageCount || r.drawSize) errors.push(`${tag}: chunks without a draw block`);
+    if (r.chunkCount > w.maxChunks || r.pageCount > w.maxPages) errors.push(`${tag}: more chunks / pages than maxChunks / maxPages`);
+    r.pages.forEach((pg, i) => {
+      if (pg.offset % 16 || pg.offset < h.totalSize || pg.offset + pg.size > blob.length || pg.size % 16 || !pg.size) errors.push(`${tag} page ${i + 1}: bad offset/size ${pg.offset}/${pg.size}`);
+      if (pageOwner.has(pg.offset)) errors.push(`${tag} page ${i + 1}: shared with ${pageOwner.get(pg.offset)}`);
+      pageOwner.set(pg.offset, tag);
+      if ([pg.minX, pg.minZ, pg.maxX, pg.maxZ].some((v) => Math.abs(v) > half)) errors.push(`${tag} page ${i + 1}: box reaches more than 4096 past the region`);
+      maxPage = Math.max(maxPage, pg.size);
+    });
+    r.chunks.forEach((c, i) => {
+      if (!c.page || c.page > r.pageCount || c.altPage > r.pageCount) errors.push(`${tag} chunk ${i}: page ${c.page}/${c.altPage} out of range`);
+      if (c.page && (c.dl >>> 24) !== 0x0D) errors.push(`${tag} chunk ${i}: a paged display list not in segment 0x0D`);
+      if ([c.minX, c.minZ, c.maxX, c.maxZ].some((v) => Math.abs(v) > half)) errors.push(`${tag} chunk ${i}: box reaches more than 4096 past the region`);
+      const res = runDisplayList(blob, c.dl, { layer: c.layer, collect: true, page: r.pageOf(c), residentSize: h.totalSize });
+      const kind = CHUNK_KINDS[c.flags] || 'other';
+      for (const e of res.errors) errors.push(`${tag} chunk ${i} (${kind}): ${e}`);
+      for (const wv of res.warnings) warnings.push(`${tag} chunk ${i}: ${wv}`);
+      for (const t of res.tris) for (const v of t.v) {
+        if (v.x < c.minX || v.x > c.maxX || v.z < c.minZ || v.z > c.maxZ || v.y < c.minY || v.y > c.maxY) { errors.push(`${tag} chunk ${i}: vertex outside its bounds`); break; }
+      }
+      if (all) for (const t of res.tris) all.push({ ...t, region: [r.i, r.j] });
+    });
+    // collision block
+    if (r.col) {
+      if (r.col % 16 || r.colSize % 16 || r.col < h.totalSize || r.col + r.colSize > blob.length) errors.push(`${tag}: collision block ${r.col}/${r.colSize} invalid`);
+      if (r.colSize > w.maxColBytes) errors.push(`${tag}: collision block bigger than maxColBytes`);
+      const col = parseWorldCollision(blob, r.col, r.colSize);
+      for (const e of col.errors) errors.push(`${tag}: ${e}`);
+      if (col.tris.length !== r.surfaceCount) errors.push(`${tag}: surfaceCount ${r.surfaceCount} != ${col.tris.length}`);
+      if (col.water.length > 16) errors.push(`${tag}: ${col.water.length} water boxes (max 16)`);
+      if (col.objects.length !== r.objectCount) errors.push(`${tag}: objectCount ${r.objectCount} != ${col.objects.length}`);
+      if (col.verts.some((v) => Math.abs(v[0]) > half || Math.abs(v[2]) > half)) errors.push(`${tag}: a collision vertex more than 4096 past the region`);
+      if (col.objects.some((o) => Math.abs(o.x) > R / 2 || Math.abs(o.z) > R / 2)) errors.push(`${tag}: an object outside its region`);
+      r.cars = 0;
+      for (const o of col.objects) { if (o.type === 3) redCoins++; if (o.type === 1) { cars++; r.cars++; } }
+    } else if (r.surfaceCount || r.objectCount) errors.push(`${tag}: surfaces / objects without a collision block`);
+    if (r.objBase !== objects) errors.push(`${tag}: objBase ${r.objBase} != ${objects}`);
+    objects += r.objectCount;
+  }
+  if (w.regions.length !== w.nx * w.nz) errors.push('world: region table cut short');
+  if (maxPage !== h.maxPage) errors.push(`maxPage ${h.maxPage} != ${maxPage}`);
+  if (objects !== w.objectTotal) errors.push(`world: objectTotal ${w.objectTotal} != ${objects}`);
+  if (redCoins !== w.redCoins) errors.push(`world: redCoins ${w.redCoins} != ${redCoins}`);
+  // the window maxima (3x3, also at the grid's edges)
+  const win = (f) => { let best = 0; for (let fj = 0; fj < w.nz; fj++) for (let fi = 0; fi < w.nx; fi++) { let n = 0; for (let j = Math.max(0, fj - 1); j <= Math.min(w.nz - 1, fj + 1); j++) for (let i = Math.max(0, fi - 1); i <= Math.min(w.nx - 1, fi + 1); i++) n += f(w.regions[j * w.nx + i]); best = Math.max(best, n); } return best; };
+  if (w.regions.length === w.nx * w.nz) {
+    if (win((r) => r.surfaceCount) !== w.maxWindowSurfaces) errors.push('world: maxWindowSurfaces wrong');
+    if (win((r) => r.cellNodes) !== w.maxWindowNodes) errors.push('world: maxWindowNodes wrong');
+    if (win((r) => r.objectCount) !== w.maxWindowObjects) errors.push('world: maxWindowObjects wrong');
+    if (w.maxWindowObjects > 160) errors.push(`world: ${w.maxWindowObjects} objects in a collision window (max 160)`);
+    if (win((r) => r.cars || 0) > 16) errors.push('world: more than 16 cars in a collision window');
+  }
+  void cars;
+}
+
+// where the level blob starts in a ROM: 9 MB (bases since 7 Dec 2026), 8 MB (early Dec 2026) or 16 MB (older ROMs)
+export function blobOffset(rom) {
+  for (const at of [0x00A80000, 0x00A20000, 0x00A00000, 0x00900000, 0x00800000, 0x01000000]) {
+    if (rom.length >= at + 4 && rom[at] === 0x45 && rom[at + 1] === 0x36 && rom[at + 2] === 0x34 && rom[at + 3] === 0x4C) return at;
+  }
+  return 0x00800000;
 }

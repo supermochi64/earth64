@@ -132,7 +132,7 @@ export async function tileTemplate(platform) {
   return json.tiles[0];
 }
 
-const LAYERS = new Set(['building', 'transportation', 'water', 'waterway', 'landcover', 'landuse', 'park', 'poi', 'transportation_name', 'housenumber']);
+const LAYERS = new Set(['building', 'transportation', 'water', 'waterway', 'landcover', 'landuse', 'park', 'poi', 'transportation_name', 'housenumber', 'aeroway']);
 
 // OpenMapTiles transportation class -> OSM highway
 const HIGHWAY = {
@@ -255,6 +255,16 @@ export async function fetchVectorFeatures(bbox, platform, onProgress = () => {})
             if (piece.length >= 2) lines.push({ id: `ww${t.tx}_${t.ty}_${seq++}`, tags: wt, pts: piece.map(toLL), closed: false });
           }
           continue;
+        } else if (name === 'aeroway') {
+          // runways, taxiways (lines and areas) and aprons: where the planes stand (n64/planes.js)
+          if (!['runway', 'taxiway', 'apron', 'helipad'].includes(p.class)) continue;
+          tags = { aeroway: String(p.class) };
+          if (f.type === 2) {
+            for (const l of f.geom) for (const piece of clipPolylineToRect(l, sq)) {
+              if (piece.length >= 2) lines.push({ id: `ae${t.tx}_${t.ty}_${seq++}`, tags, pts: piece.map(toLL), closed: false });
+            }
+            continue;
+          }
         } else if (name === 'transportation') {
           if (f.type === 3) {
             if (p.class === 'path' && (p.subclass === 'pedestrian' || p.subclass === 'footway')) tags = { highway: 'pedestrian', area: 'yes' };

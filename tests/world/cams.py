@@ -7,6 +7,15 @@ tests/world/ares_prof.py (ares timing), computed from tests/world/views.mjs spot
 Each: dict(name, mario=(x, y, z, yaw) or None, on=gE64DebugCam bits, pos, focus)."""
 import math
 
+
+def _blob_at(f):
+    """where the level blob starts: 8 MB (bases since Dec 2026) or 16 MB (older ROMs)"""
+    for at in (0x00A80000, 0x00A20000, 0x00A00000, 0x00900000, 0x00800000, 0x01000000):
+        f.seek(at)
+        if f.read(4) == b"E64L":
+            return at
+    return 0x01000000
+
 HIDE_MARIO, HIDE_HUD, UNWALL = 2, 4, 8
 
 
@@ -57,6 +66,6 @@ if __name__ == "__main__":
     import struct
     import sys
     with open(sys.argv[2], "rb") as f:
-        f.seek(0x01000000)
+        f.seek(_blob_at(f))
         ext = struct.unpack(">h", f.read(0x3A)[0x38:0x3A])[0]
     print(json.dumps(plan(json.load(open(sys.argv[1])), ext)))

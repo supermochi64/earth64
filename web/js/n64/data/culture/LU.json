@@ -18,7 +18,7 @@
     "shape": "rect", "mount": "wall",
     "pattern": "{name_fr}\n{name_lb}", "prefixes": ["Rue", "Avenue", "Boulevard", "Place", "Route", "Montée", "Côte", "Allée"],
     "suffixes": [],
-    "notes": "Bilingual French and Luxembourgish (formerly French and German). French on top, Luxembourgish below smaller: 'Grand-Rue / Groussgaass', 'Marché-aux-Herbes / Krautmaart'. Colours not confirmed (blue with white common in the capital, observed)."
+    "notes": "Bilingual French and Luxembourgish (formerly French and German). French on top, Luxembourgish below smaller: 'Grand-Rue / Groussgaass', 'Marché-aux-Herbes / Krautmaart'. Colours not confirmed (blue with white common in the capital)."
   },
   "traffic": {
     "convention": "vienna", "stop": "STOP", "warning": "triangle", "speedUnit": "kmh",
@@ -49,8 +49,8 @@
   "brandsGeneric": ["yellow post box", "yellow licence plate", "green cross pharmacy", "red-white-light-blue flag"],
   "props": [
     { "id": "post_box", "desc": "yellow POST Luxembourg letter box", "where": "corners, post offices, villages", "per100m": 0.2, "colors": ["#ffcc00", "#000000"], "size": [0.4, 0.3, 0.5], "priority": 1 },
-    { "id": "tram_pole", "desc": "tram masts and stops in Luxembourg City (tram since 2017, observed)", "where": "Kirchberg, city centre, station", "per100m": 3, "colors": ["#5e6266"], "size": [0.3, 0.3, 8], "priority": 2 },
-    { "id": "bus_shelter", "desc": "glass bus shelter (public transport free since 2020, observed)", "where": "bus routes", "per100m": 0.2, "colors": ["#9a9a9a"], "size": [3.5, 1.5, 2.5], "priority": 2 },
+    { "id": "tram_pole", "desc": "tram masts and stops in Luxembourg City (tram since 2017)", "where": "Kirchberg, city centre, station", "per100m": 3, "colors": ["#5e6266"], "size": [0.3, 0.3, 8], "priority": 2 },
+    { "id": "bus_shelter", "desc": "glass bus shelter (public transport free since 2020)", "where": "bus routes", "per100m": 0.2, "colors": ["#9a9a9a"], "size": [3.5, 1.5, 2.5], "priority": 2 },
     { "id": "pharmacy_sign", "desc": "green cross", "where": "pharmacies", "per100m": 0.08, "colors": ["#00a651"], "size": [0.6, 0.1, 0.6], "priority": 2 }
   ],
   "vehicles": {

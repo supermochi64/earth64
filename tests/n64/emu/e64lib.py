@@ -28,7 +28,9 @@ if os.environ.get("E64_HEADLESS") == "1":
         subprocess.run(["sh", os.path.join(HERE, "build_nullvideo.sh")], check=True)
     os.environ["M64_GFX"] = NULL_VIDEO
 if os.environ.get("E64_FAST") == "1":
-    _work = os.path.join(ROOT, "out", "m64work_fast")
+    # (E64_FAST_WORK: a work folder of the caller's own -- for tests run side by side, each with
+    # its own EEPROM folder; default the one the world suite shares)
+    _work = os.environ.get("E64_FAST_WORK") or os.path.join(ROOT, "out", "m64work_fast")
     os.makedirs(os.path.join(_work, "cfg"), exist_ok=True)
     _cfg = os.path.join(_work, "cfg", "mupen64plus.cfg")
     _src = os.path.join(HERE, "e64_mupen.cfg")
@@ -46,10 +48,23 @@ if HEADLESS:
     testlib.Harness.screenshot = lambda self, path: None
 
 LEVEL_E64 = 9  # LEVEL_BOB's slot
+NO_FLOOR = -31000  # find_floor gives FLOOR_LOWER_LIMIT (-32000 in the base since Dec 2026, -11000 before) when there is none; ground may sit at -28000
 
 
-def blob_header(rom_path, blob_rom=0x01000000):
+def blob_rom_of(rom_path):
+    """where the level blob starts in a ROM file: 8 MB (bases since Dec 2026) or 16 MB (older ROMs)"""
+    with open(rom_path, "rb") as f:
+        for at in (0x00A80000, 0x00A20000, 0x00A00000, 0x00900000, 0x00800000, 0x01000000):
+            f.seek(at)
+            if f.read(4) == b"E64L":
+                return at
+    return 0x00800000
+
+
+def blob_header(rom_path, blob_rom=None):
     """The level header + chunk table + objects, parsed from the ROM file."""
+    if blob_rom is None:
+        blob_rom = blob_rom_of(rom_path)
     with open(rom_path, "rb") as f:
         f.seek(blob_rom)
         head = f.read(0x80)
@@ -84,7 +99,8 @@ def e64_state(h):
                 chunksDrawn=h.s32(b + 16), chunksCulled=h.s32(b + 20), cars=h.s32(b + 24),
                 cacheSize=h.u32(b + 28), cacheUsed=h.u32(b + 32), pagesResident=h.s32(b + 36), chunksMissing=h.s32(b + 40),
                 pageLoads=h.s32(b + 44), bytesLoaded=h.u32(b + 48), pagesLoading=h.s32(b + 52), pagesDoomed=h.s32(b + 56),
-                maxMissing=h.s32(b + 60), chunksMissingNear=h.s32(b + 64))
+                maxMissing=h.s32(b + 60), chunksMissingNear=h.s32(b + 64), chunksHidden=h.s32(b + 68),
+                chunksMissingCovered=h.s32(b + 72))
 
 
 def boot(h, max_frames=3000):
@@ -92,6 +108,11 @@ def boot(h, max_frames=3000):
     save file A, docs/knowledge/engineering/boot-and-logo.md) until Mario stands in it."""
     for _ in range(max_frames):
         yield 1
+        # the character select screen (e64_chars.c): A after a moment (else it starts by itself after 240 idle frames)
+        # (and let go once it took the press: an A still held in the map is no jump)
+        if "gE64Char" in h.syms and h.s32(h.syms["gE64Char"] + 0x10):
+            f = h.s32(h.syms["gE64Char"] + 0x20)
+            h.keys = 0x80 if 14 <= f <= 16 and not h.s32(h.syms["gE64Char"] + 0x24) else 0
         if h.s16("gCurrLevelNum") == LEVEL_E64 and h.s16("sCurrPlayMode") == 0 and h.u32(h.syms["gMarioStates"] + Mario.ACTION) != 0:
             break
     for _ in range(60):

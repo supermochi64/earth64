@@ -16,6 +16,15 @@ import ares_run  # noqa: E402
 import aresgdb  # noqa: E402
 import subprocess  # noqa: E402
 
+
+def _blob_at(f):
+    """where the level blob starts: 8 MB (bases since Dec 2026) or 16 MB (older ROMs)"""
+    for at in (0x00A80000, 0x00A20000, 0x00A00000, 0x00900000, 0x00800000, 0x01000000):
+        f.seek(at)
+        if f.read(4) == b"E64L":
+            return at
+    return 0x01000000
+
 rom, out = sys.argv[1], sys.argv[2]
 hover = float(sys.argv[3]) if len(sys.argv) > 3 else 1800
 os.makedirs(out, exist_ok=True)
@@ -27,7 +36,7 @@ for line in subprocess.run([nm, rom[:-4] + ".elf"], capture_output=True, text=Tr
     if len(p) == 3:
         syms.setdefault(p[2], int(p[0], 16) & 0xFFFFFFFF)
 with open(rom, "rb") as f:
-    f.seek(0x01000000)
+    f.seek(_blob_at(f))
     head = f.read(0x80)
 spawn = struct.unpack(">hhh", head[0x24:0x2A])
 extent = struct.unpack(">h", head[0x38:0x3A])[0]

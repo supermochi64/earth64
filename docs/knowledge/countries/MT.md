@@ -2,7 +2,7 @@
 
 Shared basics are in `regions/british_isles.md` (left-hand traffic, British-style signs, red pillar and phone boxes,
 Belisha beacons) and `regions/europe_vienna_signs.md` (EU plates). This compact page holds what is Maltese.
- = general field knowledge, not spelled out by a source below.
+Some details are general field knowledge, not spelled out by a source below.
 
 ## 1. Languages and scripts on the street
 

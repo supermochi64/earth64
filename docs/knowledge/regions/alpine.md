@@ -2,7 +2,7 @@
 
 For AT, CH, LI and the Alpine edges of DE (Bavaria), FR (Savoie), IT (South Tyrol, Aosta, Lombardy), SI.
 Road signs, plates and EU basics are in `europe_vienna_signs.md`; country pages hold the national differences
-(sign colours, languages). marks general field knowledge that no fetched source spells out.
+(sign colours, languages). Some details are general field knowledge that no fetched source spells out.
 
 ## The village, as a level artist builds it
 

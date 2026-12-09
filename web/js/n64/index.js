@@ -44,21 +44,42 @@ export async function loadBase(opts = {}) {
 // and the whole image (RAM part + pages) must fit the ROM (64 MB). Detail is stepped down only when
 // one of those (or the collision limits) truly does not fit.
 // limits: base.json's { ramBudget, minPageCache, maxSurfaces, BLOB_ROM, maxRomSize } (+ maxTriangles)
+// The ground textures' byte budget: not more tiles than the RDP can comfortably load per frame (a look choice, not
+// memory). A world streams its ground region by region, so its budget grows with the area -- a frame sees about as
+// much as a whole level -- up to opts.worldTexBudget (16 MB: a third of the 48 MB image). Not for the core of a
+// continuous world (scene.openBorder): cworld.mjs appends the whole area's far layer and synthesized regions to the
+// core's ROM, so the core keeps the level budget -- grown with the area it filled the ROM by itself (NYC: 7072 tiles,
+// a 63 MB core, the world "90.9 MB > 64", A-008; tests/n64/world_test.mjs).
+export function groundTexBudget(scene, opts = {}) {
+  const tileCap = opts.maxTiles || 1400;
+  let texBudget = opts.texBudget || tileCap * 2560;
+  if (scene.world && !opts.texBudget && !scene.openBorder) {
+    const mpu = scene.metersPerUnit || 0.01, area = (scene.sizeMeters.w / mpu) * (scene.sizeMeters.h / mpu);
+    texBudget = Math.round(Math.min(opts.worldTexBudget ?? 16 * 1024 * 1024, texBudget * Math.max(1, area / (30000 * 30000))));
+  }
+  return texBudget;
+}
+
 export function buildBlob(scene, limits = {}, opts = {}, onProgress = () => {}) {
-  const ramBudget = (limits.ramBudget || 4850000) - (limits.ramMargin ?? 64 * 1024);
-  const minCache = limits.minPageCache ?? 1024 * 1024;
-  const maxImage = (limits.maxRomSize || 64 * 1024 * 1024) - Number(limits.BLOB_ROM ?? 0x01000000);
+  // (a seamless world keeps its own numbers: its RAM rule is not measured against the pool yet; base/limits.json)
+  const W = !!scene.world && limits.worldRamBudget;
+  const ramBudget = ((W ? limits.worldRamBudget : limits.ramBudget) || 4850000) - (limits.ramMargin ?? 64 * 1024);
+  const minCache = (W ? limits.worldMinPageCache : limits.minPageCache) ?? 1024 * 1024;
+  // (the core of a continuous world leaves the rest of the ROM to the area cworld.mjs appends: 28.5 MB for NYC's 10 km, so 9 + 25 + 28.5 < 64)
+  const maxImage = Math.min((limits.maxRomSize || 64 * 1024 * 1024) - Number(limits.BLOB_ROM ?? 0x01000000), scene.openBorder ? limits.coreMaxImage ?? 25 * 1024 * 1024 : Infinity);
   const maxSurf = limits.maxSurfaces || 60000;
   const maxTris = limits.maxTriangles || opts.maxTriangles || Infinity;
   const userLog = opts.log || (() => {});
   const warnings = [];
   const log = (m) => { if (/^warning|^water at|^star: no reachable/.test(m) && !warnings.includes(m)) warnings.push(m.replace(/^warning: /, '')); userLog(m); };
   const level = { terrain: opts.detailLevel || 0, buildings: opts.detailLevel || 0 };
-  // ground textures: not more tiles than the RDP can comfortably load per frame (a look choice, not memory)
-  const tileCap = opts.maxTiles || 1400;
-  let texBudget = opts.texBudget || tileCap * 2560;
+  // a seamless world (scene.world, docs/WORLD_STREAMING.md, blob version 4): the RAM rule counts the region slots
+  // and the 3x3 collision window instead of the whole level (blob.js worldRamUse); the world's own PVS (pvs.js
+  // computeWorldPvs) instead of the level's, no 60000-surface cap
+  const world = !!scene.world;
+  let texBudget = groundTexBudget(scene, opts);
   let residentTexBudget = opts.residentTexBudget ?? 1.4e6;
-  let last = null, map = null, prevResident = null;
+  let last = null, map = null, prevResident = null, prevImage = null, pvsBytes = 0;
   // famous landmarks (lmasset.js / lmplace.js): their precomputed models replace the OSM buildings they stand for;
   // placed once (metres), emitted by every attempt
   let landmarks = null;
@@ -79,21 +100,39 @@ export function buildBlob(scene, limits = {}, opts = {}, onProgress = () => {}) 
     if (opts.map !== false) { map = map || buildMap(model.scene, model.P, model.ground, { T: opts.signs ? opts.signs.T : null, log }); model.map = map; }
     onProgress({ step: 'n64', fraction: 0.6, message: 'Display lists and collision' });
     // (opts.pvs: the potentially visible sets, pvs.js -> blob version 3)
-    const blob = encodeBlob(model, { name: opts.name || scene.name, music: opts.music || 0, residentTexBudget, ramLimit: ramBudget - minCache, pvs: opts.pvs ?? true, log, ...(opts.env || {}) });
+    const enc = (extra = {}) => encodeBlob(model, { name: opts.name || scene.name, music: opts.music || 0, residentTexBudget, ramLimit: ramBudget - minCache, pvs: world ? false : opts.pvs ?? true, log, ...(opts.env || {}), ...(world ? { world: true, pvs: false } : {}), ...extra });
+    // (a big continuous-world core: the world PVS takes ~23 min in DC's 4.3 km core, so an attempt that is over the
+    // image without it skips it -- after an attempt that was over, or with E64_WORLD_PVS_LAST=1 from the start; it
+    // is computed once the image fits with the last PVS's size added)
+    const pvsLast = world && !(opts.env && 'worldPvs' in opts.env) && ((prevImage != null && prevImage > maxImage) || (typeof process !== 'undefined' && process.env?.E64_WORLD_PVS_LAST === '1'));
+    let blob = enc(pvsLast ? { worldPvs: false } : {});
+    if (pvsLast) {
+      if (blob.stats.imageBytes + pvsBytes <= maxImage) blob = enc();
+      else { log(`world pvs: skipped on this attempt (the image is over without it; ${pvsBytes} bytes of it counted)`); blob.stats.imageBytes += pvsBytes; }
+    }
+    if (world && blob.stats.world && blob.stats.world.pvsRomBytes) pvsBytes = blob.stats.world.pvsRomBytes;
     const s = blob.stats, ms = model.stats;
     last = { model, blob, detail, level: { ...level } };
     const over = [];
     const ram = s.ramUse + minCache;
-    if (ram > ramBudget) over.push(`RAM ${ram} > ${ramBudget} (blob RAM part ${s.blobBytes} + surfaces + cell nodes + page cache ${minCache})`);
+    if (ram > ramBudget) over.push(world ? `RAM ${ram} > ${ramBudget} (world: RAM part ${s.blobBytes} + 25 draw slots of ${s.world.maxDrawBytes} + ${s.world.maxWindowSurfaces} window surfaces + ${s.world.maxWindowNodes} cell nodes + page cache ${minCache})`
+      : `RAM ${ram} > ${ramBudget} (blob RAM part ${s.blobBytes} + surfaces + cell nodes + page cache ${minCache})`);
     if (s.imageBytes > maxImage) over.push(`ROM image ${s.imageBytes} > ${maxImage} bytes`);
     if (s.maxPage > minCache) over.push(`a page of ${s.maxPage} bytes > the page cache`);
-    if (s.surfaces > maxSurf) over.push(`${s.surfaces} surfaces > ${maxSurf}`);
+    if (!world && s.surfaces > maxSurf) over.push(`${s.surfaces} surfaces > ${maxSurf}`);
     if (s.triangles > maxTris) over.push(`${s.triangles} triangles > ${maxTris}`);
     if (!over.length) {
       if (level.terrain || level.buildings) warnings.push(`The area is big or detailed: the level was simplified to fit the N64 (ground ${level.terrain}, buildings ${level.buildings}).`);
       return { ...last, attempts: attempt + 1, warnings };
     }
     log(`does not fit (${over.join(', ')}; detail ${level.terrain}/${level.buildings}): reducing detail`);
+    if (s.imageBytes > maxImage) {
+      // where the image goes (display lists + vertices / textures by chunk kind, the world's own blocks)
+      const MB = (b) => (b / 1048576).toFixed(1);
+      const kinds = Object.entries(s.bytesByKind || {}).sort((a, b) => (b[1].geom + b[1].tex) - (a[1].geom + a[1].tex)).slice(0, 8).map(([k, e]) => `${k} ${MB(e.geom)}+${MB(e.tex)} MB (${e.n})`);
+      const w = s.world || {};
+      log(`  image: ${kinds.join(', ')}; region blocks ${MB(w.regionBlockBytes || 0)}, life ${MB(w.lifeRomBytes || 0)}, skyline ${MB(w.skylineBytes || 0)}, far ${MB(w.farRomBytes || 0)}, pvs ${MB(w.pvsRomBytes || pvsBytes)} MB`);
+    }
     const ground = ms.groundTris, bld = ms.wallTris + ms.roofTris;
     // (buildings stop at 6: detailFor's building knobs are all at their caps there -- 7 and 8 rebuilt the same level)
     const bump = () => { if ((ground > bld && level.terrain < 8) || level.buildings >= 6) level.terrain++; else level.buildings++; };
@@ -107,8 +146,21 @@ export function buildBlob(scene, limits = {}, opts = {}, onProgress = () => {}) 
       else { bump(); if (ram > ramBudget * 1.2) bump(); } // (far over: two steps -- every attempt costs ~30 s in a big city)
       prevResident = s.residentTexBytes;
     }
-    if (s.imageBytes > maxImage) { texBudget *= Math.max(0.3, (maxImage / s.imageBytes) * 0.9); bump(); }
-    if (s.surfaces > maxSurf || s.triangles > maxTris) bump();
+    if (s.imageBytes > maxImage) {
+      // (a world's image is mostly ground textures: cut those by the excess first and keep the buildings -- each
+      // attempt costs 2-4 minutes there; a level, or a world whose textures are already small, also steps down)
+      const excess = s.imageBytes - maxImage, tex = s.pagedTexBytes ?? s.textureBytes ?? 0;
+      const shrank = prevImage == null || s.imageBytes < prevImage * 0.97;
+      // (the ground first: coarser tiles, the near ground of every land tile shrinking with them -- cutting the near
+      // budget alone dropped tiles to the coarse texture or put them into CI4, both drew lines into the ground
+      // (A-004 in the NYC core); the near and coarse ground scale with the tile count, so cut by their share)
+      const groundTex = (ms.hiTexBytes || 0) + texBudget;
+      if (world && groundTex > excess * 1.5 && shrank) texBudget *= Math.max(0.3, 1 - (0.85 * excess) / groundTex); // (0.85: the image falls faster than the ground budget -- fewer tiles also mean fewer vertices and pages)
+      else if (world && tex > excess * 1.5 && shrank) texBudget *= Math.max(0.3, 1 - (1.15 * excess) / tex);
+      else { texBudget *= Math.max(0.3, (maxImage / s.imageBytes) * 0.9); bump(); if (s.imageBytes > maxImage * 1.5) bump(); } // (far over: two steps, as for the RAM)
+      prevImage = s.imageBytes;
+    }
+    if ((!world && s.surfaces > maxSurf) || s.triangles > maxTris) bump();
     if (level.terrain >= 8 && level.buildings >= 6) break;
   }
   const s = last.blob.stats;
@@ -129,8 +181,13 @@ export async function generateRom(scene, romBytes, opts = {}, onProgress = () =>
   progress(0.02, 'Applying the base patch');
   const base = applyBps(user, patch);
   const BLOB_ROM = Number(info.BLOB_ROM ?? 0x01000000);
-  const limits = { maxSurfaces: info.maxSurfaces, maxTriangles: opts.maxTriangles, ramBudget: info.ramBudget, minPageCache: info.minPageCache, BLOB_ROM, maxRomSize: info.maxRomSize };
+  const limits = { maxSurfaces: info.maxSurfaces, maxTriangles: opts.maxTriangles, ramBudget: info.ramBudget, minPageCache: info.minPageCache,
+    worldRamBudget: info.worldRamBudget, worldMinPageCache: info.worldMinPageCache, BLOB_ROM, maxRomSize: info.maxRomSize };
   if (!(info.blobVersions || [1]).includes(2)) throw new Error('This Earth 64 base patch is too old for streamed levels (web/base/earth64-base.bps): rebuild it.');
+  // (a world needs blob version 4: an older base would read the region data as a level -- built anyway while the
+  // base side is in progress, with a warning)
+  const baseLacksWorld = !!scene.world && !(info.blobVersions || [1]).includes(4);
+  if (baseLacksWorld) (opts.log || (() => {}))('warning: this base patch does not list blob version 4 (worlds): the ROM will not run until the base supports it');
   await tick();
   // the texture library (web/assets/textures): optional, procedural placeholders stand in without it
   if (opts.library === undefined) { try { opts = { ...opts, library: await loadLibrary({ log: opts.log }) }; } catch { opts = { ...opts, library: null }; } }
@@ -152,7 +209,9 @@ export async function generateRom(scene, romBytes, opts = {}, onProgress = () =>
   }
   // the base drops collision triangles silently when this does not hold: never ship such a ROM
   {
-    const st = built.blob.stats, budget = info.ramBudget || 4850000, cache = info.minPageCache ?? 1024 * 1024;
+    const W = !!scene.world && info.worldRamBudget;
+    const st = built.blob.stats, budget = (W ? info.worldRamBudget : info.ramBudget) || 4850000;
+    const cache = (W ? info.worldMinPageCache : info.minPageCache) ?? 1024 * 1024;
     if (st.ramUse + cache > budget) throw new Error(`Internal error: the level needs ${st.ramUse} bytes of RAM (+ ${cache} page cache), the base has ${budget}.`);
   }
   progress(0.8, 'Writing the ROM');

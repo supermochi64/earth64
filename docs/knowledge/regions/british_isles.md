@@ -2,7 +2,7 @@
 
 What the UK, Ireland, Gibraltar and Malta share, so that country pages hold only the differences.
 Vienna-convention shapes still apply in general (`europe_vienna_signs.md`), but this family has its own sign
-system, typefaces and street furniture. = general field knowledge, not spelled out by a source below.
+system, typefaces and street furniture. Some details are general field knowledge, not spelled out by a source below.
 
 ## Left-hand traffic
 

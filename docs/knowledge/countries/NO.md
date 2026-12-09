@@ -1,7 +1,7 @@
 # Norway (NO)
 
 Shared Nordic basics are in `regions/nordic.md`; sign shapes in `regions/europe_vienna_signs.md`. This page holds
-what is Norwegian. = general field knowledge, not spelled out by a source below.
+what is Norwegian. Some details are general field knowledge, not spelled out by a source below.
 
 ## 1. Languages and scripts on the street
 

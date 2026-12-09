@@ -4,9 +4,12 @@ before the level compiler exists, and writes it into a copy of the base ROM.
 
 The test map: a flat textured ground of 10 x 10 chunks spanning +-15000, boxes as buildings (walls +
 roofs with collision), a ramp up to a platform, towers near the map's corners, a pool of shallow
-water, two cars, yellow / red / blue coins, a 1-up and a power star.
+water, two cars, a parked plane, yellow / red / blue coins, a 1-up and a power star.
 
-usage: make_test_blob.py BASE_ROM OUT_ROM [--blob OUT_BLOB] [--json OUT_JSON]
+--life: townspeople too (a life block, docs/FORMAT_NOTES.md LF1-LF2): a walking loop in front of the spawn and a
+chat place, no driving cars (test_punch.py; the default map has none, so the other tests see no people).
+
+usage: make_test_blob.py BASE_ROM OUT_ROM [--blob OUT_BLOB] [--json OUT_JSON] [--life] [--looks FOLK,GARB]
        (BASE_ROM: the patched base ROM, web/base/earth64-base.bps applied to the USA ROM)
 """
 import json
@@ -19,7 +22,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gbi as G
 from n64rom import fix_crc
 
-BLOB_ROM = 0x01000000
+BLOB_ROM = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'web', 'base', 'base.json')))['BLOB_ROM']
 SEG = 0x0E000000
 Z = G.ZERO
 
@@ -40,7 +43,8 @@ BUILDINGS = [  # x0, z0, x1, z1, height, rgb
 ]
 RAMP = (3000, -1000, 5000, -400, 600)   # x0 z0 x1 z1 top height: rises along +x, a platform after it
 PLATFORM = (5000, -1000, 6000, -400)
-POOL = (-9000, -9000, -6000, -6000, 120)  # a water box (x0 z0 x1 z1 y): shallow, Mario wades
+POOL = (-9000, -9000, -6000, -6000, 120)
+PLANE = (-3000, 0, 3500, 0x4000)        # x y z yaw: a parked plane (nose +x)  # a water box (x0 z0 x1 z1 y): shallow, Mario wades
 
 
 # ------------------------------------------------------------------------------------------ the blob
@@ -62,6 +66,8 @@ class Blob:
         o = seg - SEG
         self.b[o:o + len(data)] = data
 
+
+LOOKS = (0, 0)   # (--looks)
 
 def sm64_normal(a, b, c):
     """read_surface_data's normal: (v2 - v1) x (v3 - v2)"""
@@ -231,7 +237,21 @@ def box_meshes(x0, z0, x1, z1, h, rgb, y0=0):
     return m, sides
 
 
-def build():
+# the townspeople (--life): walking ways (x0, z0, x1, z1) round a block in front of the spawn, a chat place
+LIFE_WAYS = [(-800, 200, 800, 200), (800, 200, 800, 1000), (800, 1000, -800, 1000), (-800, 1000, -800, 200)]
+LIFE_CHAT = (0, 0, 700)
+
+
+def life_block():
+    ways = b"".join(struct.pack(">6hBBBB", x0, z0, x1, z1, 0, 0, 16, 0, 0, 4) for (x0, z0, x1, z1) in LIFE_WAYS)
+    spots = struct.pack(">3hBB", LIFE_CHAT[0], LIFE_CHAT[1], LIFE_CHAT[2], 4, 0)
+    b = struct.pack(">HH12x", len(LIFE_WAYS), 1) + ways + spots
+    while len(b) % 16:
+        b += b"\0"
+    return b
+
+
+def build(life=False):
     blob = Blob()
     col = Collision()
     chunks = []
@@ -313,12 +333,26 @@ def build():
     obj_bytes = b"".join(struct.pack(">HhhhhH", *o) for o in objs)
     objects = blob.put(obj_bytes, 8)
     water = blob.put(struct.pack(">6h", wx0, wz0, wx1, wz1, wy, 0), 8)
+    # a parked plane (e64_plane.h struct E64Planes, header 0x98): west of the spawn, nose +x, a long clear run
+    px, py, pz, pyaw = PLANE
+    planes = blob.put(struct.pack(">HHI", 1, 1, 0) + struct.pack(">iihhHBB", px, pz, py, pyaw, 18000, 3, 0), 8)
 
     map_seg, map_place = build_map(blob)
+    life_seg = life_tab = 0
+    if life:
+        lb = life_block()
+        life_tab = blob.put(bytes(8), 8)
+        # (--looks FOLK,GARB: the people's skin and hair mix and their regional dress, e64.h E64Life.folk / .garb)
+        life_seg = blob.put(struct.pack(">HBBIIBBBBBBBBI", 1, 1, 1, len(lb), life_tab, 0, 0, 0, 1, LOOKS[0], 0, LOOKS[1], 0, 0), 8)
     while len(blob.b) % 16:
         blob.b.append(0)
     total = len(blob.b)
     map_rom = map_place(total)
+    if life:
+        while (total + len(map_rom)) % 16:
+            map_rom += b"\0"
+        blob.patch(life_tab, struct.pack(">II", total + len(map_rom), len(lb)))
+        map_rom += lb
     name = b"EARTH 64 TEST MAP"
     hdr = struct.pack(">4sIIIIIIII", b"E64L", 3, total, chunk_table, len(chunks), collision, len(col.tris),
                       objects, len(objs))
@@ -332,6 +366,8 @@ def build():
     assert len(hdr) == 0x80, len(hdr)
     blob.b[0:0x80] = hdr
     blob.b[0x80:0x90] = struct.pack(">IIII", 0, 0, 0, map_seg)   # version 3: no PVS, no scrolls; the map (0x8C)
+    blob.b[0x98:0x9C] = struct.pack(">I", planes)                # the planes' spots (0x98)
+    blob.b[0x94:0x98] = struct.pack(">I", life_seg)              # the townspeople (0x94; 0: none)
     info = dict(size=len(blob.b), chunks=len(chunks), surfaces=len(col.tris), vertices=len(col.verts), objects=len(objs),
                 map=dict(ram=total, rom=len(map_rom)))
     return bytes(blob.b) + map_rom, info
@@ -406,7 +442,9 @@ def write_rom(base, blob, out):
 
 if __name__ == "__main__":
     args = sys.argv[1:]
-    blob, info = build()
+    if "--looks" in args:
+        LOOKS = tuple(int(v) for v in args[args.index("--looks") + 1].split(","))
+    blob, info = build(life="--life" in args)
     if "--blob" in args:
         open(args[args.index("--blob") + 1], "wb").write(blob)
     if "--json" in args:

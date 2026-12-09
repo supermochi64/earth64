@@ -82,3 +82,16 @@ The target is emulators, not console memory limits: look as good as possible whi
 - Spend it on: much higher texel density (ground ~5–8 cm/texel near streets, roof crops, facade variants), patterns
   that show in every plugin (bake them into the texture, don't rely on 2-cycle detail only), landmarks, geometry
   detail (balconies, dormers, chimneys, awnings, kerbs, quay walls, fountains), more and better vegetation.
+
+## Beauty pass (2026-12-07): the photo decides regions, never texels
+
+- Ground the map does not name is still classified from the photo, but **as regions**: a class island smaller than a
+  real lot, bed or lawn joins what surrounds it (town: asphalt < 45 m2, dirt / soil < 30, lawn < 8; natural ground
+  < 5), and sidewalks paint over photo classes. The photo's shadows, tree crowns, building lean, cars and parasols
+  must never show up as ground material -- no camouflage blotches on pavements or beaches
+  (docs/knowledge/engineering/ground.md).
+- Natural ground takes the photo's colour at ~1 m only where it agrees with the colour at ~6 m; small things lying on
+  it fade out.
+- A repeating pattern must not read as a lattice from above: natural patterns fade with texel size (paving keeps its
+  joints by contrast).
+- Mid-distance trees: the opaque core stays inside the leaf cards (no dark diamonds), 8 cards.

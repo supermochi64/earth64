@@ -116,7 +116,8 @@ export function renderLand(ctx) {
   // the far city: the scene's own building heights (weighted by footprint area) where the photo shows town
   const bld = (scene.buildings || []).map((b) => ({ h: b.height || 8, a: Math.max(20, area(b.outline)), c: b.wallColor || [180, 170, 160], r: b.roofColor || [120, 110, 100] }));
   // (a town: many buildings, or a few towers -- Dubai Marina's 18 are all skyscrapers)
-  const urbanScene = bld.length > 25 || (bld.length >= 6 && bld.filter((b) => b.h > 50).length >= 3);
+  // (the core of a continuous world: the real city goes on around it -- the far layer draws it, not the sky)
+  const urbanScene = !scene.openBorder && (bld.length > 25 || (bld.length >= 6 && bld.filter((b) => b.h > 50).length >= 3));
   const totA = bld.reduce((s, b) => s + b.a, 0) || 1;
   const cdf = []; { let s = 0; for (const b of bld) { s += b.a / totA; cdf.push(s); } }
   const pickB0 = (u) => { let lo = 0, hi = cdf.length - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (cdf[m] < u) lo = m + 1; else hi = m; } return bld[lo]; };

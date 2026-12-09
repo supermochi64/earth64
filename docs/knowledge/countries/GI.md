@@ -1,7 +1,7 @@
 # Gibraltar (GI)
 
 Shared basics are in `regions/british_isles.md` (British sign system, pillar boxes, phone boxes, Belisha beacons).
-This compact page holds what is Gibraltarian. = general field knowledge, not spelled out by a source.
+This compact page holds what is Gibraltarian. Some details are general field knowledge, not spelled out by a source.
 
 ## 1. Languages and scripts on the street
 

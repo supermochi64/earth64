@@ -1,27 +1,73 @@
 diff --git a/src/game/camera.c b/src/game/camera.c
-index 0925e96..88d282b 100644
+index 0925e96..954e96a 100644
 --- a/src/game/camera.c
 +++ b/src/game/camera.c
-@@ -5,6 +5,7 @@
+@@ -5,6 +5,9 @@
  #include "prevent_bss_reordering.h"
  #include "sm64.h"
  #include "camera.h"
 +#include "earth64/e64.h"
++#include "earth64/e64_temple.h"
++#include "earth64/e64_weapons.h"
  #include "seq_ids.h"
  #include "dialog_ids.h"
  #include "audio/external.h"
-@@ -3073,7 +3074,9 @@ void update_camera(struct Camera *c) {
+@@ -3061,6 +3064,7 @@ void update_camera(struct Camera *c) {
+     if (c->cutscene != 0) {
+         sYawSpeed = 0;
+         play_cutscene(c);
++        e64_temple_dance_camera(c);     // Earth 64: the temple's tapes held up, framed close (over the dance's camera)
+         sFramesSinceCutsceneEnded = 0;
+     } else {
+         // Clear the recent cutscene after 8 frames
+@@ -3073,7 +3077,9 @@ void update_camera(struct Camera *c) {
          }
      }
      // If not in a cutscene, do mode processing
 -    if (c->cutscene == 0) {
-+    if (c->cutscene == 0 && e64_car_camera(c)) {
-+        // Earth 64: the car's chase camera placed it
++    if (c->cutscene == 0 && (e64_car_camera(c) || e64_weapons_camera(c) || e64_temple_camera(c))) {
++        // Earth 64: the car's chase camera placed it (or the shotgun's aim camera, the temple's rooms / cinematics / boss camera)
 +    } else if (c->cutscene == 0) {
          sYawSpeed = 0x400;
  
          if (sSelectionFlags & CAM_MODE_MARIO_ACTIVE) {
-@@ -6619,6 +6622,9 @@ s16 camera_course_processing(struct Camera *c) {
+@@ -3947,6 +3953,12 @@ s32 collide_with_walls(Vec3f pos, f32 offsetY, f32 radius) {
+             normY = wall->normal.y;
+             normZ = wall->normal.z;
+             originOffset = wall->originOffset;
++            {
++                const s32 *pend = e64_pend(wall); // Earth 64: the plane where the wall really is
++                if (pend != NULL) {
++                    originOffset += normX * pend[0] + normZ * pend[1];
++                }
++            }
+             offset = normX * newPos[i][0] + normY * newPos[i][1] + normZ * newPos[i][2] + originOffset;
+             offsetAbsolute = ABS2(offset);
+             if (offsetAbsolute < radius) {
+@@ -4436,9 +4448,10 @@ s32 is_behind_surface(Vec3f pos, struct Surface *surf) {
+                 (surf->vertex3[2] - surf->vertex2[2]) * (surf->vertex2[0] - surf->vertex1[0]);
+     f32 normZ = (surf->vertex2[0] - surf->vertex1[0]) * (surf->vertex3[1] - surf->vertex2[1]) -
+                 (surf->vertex3[0] - surf->vertex2[0]) * (surf->vertex2[1] - surf->vertex1[1]);
+-    f32 dirX = surf->vertex1[0] - pos[0];
++    const s32 *pend = e64_pend(surf); // Earth 64: a world surface's pending shift
++    f32 dirX = surf->vertex1[0] - pos[0] - (pend != NULL ? pend[0] : 0);
+     f32 dirY = surf->vertex1[1] - pos[1];
+-    f32 dirZ = surf->vertex1[2] - pos[2];
++    f32 dirZ = surf->vertex1[2] - pos[2] - (pend != NULL ? pend[1] : 0);
+ 
+     if (dirX * normX + dirY * normY + dirZ * normZ < 0) {
+         behindSurface = 1;
+@@ -6568,6 +6581,9 @@ s16 camera_course_processing(struct Camera *c) {
+     if (!(sStatusFlags & CAM_FLAG_BLOCK_AREA_PROCESSING)) {
+         switch (gCurrLevelArea) {
+             case AREA_WF:
++                if (e64_temple_active()) {
++                    break; // Earth 64: the temple's lodge (in WF's slot) keeps its own camera modes
++                }
+                 if (sMarioCamState->action == ACT_RIDING_HOOT) {
+                     transition_to_camera_mode(c, CAMERA_MODE_SLIDE_HOOT, 60);
+                 } else {
+@@ -6619,6 +6635,9 @@ s16 camera_course_processing(struct Camera *c) {
                  break;
  
              case AREA_BOB:
@@ -31,7 +77,7 @@ index 0925e96..88d282b 100644
                  if (set_mode_if_not_set_by_surface(c, CAMERA_MODE_NONE) == 0) {
                      if (sMarioGeometry.currFloorType == SURFACE_BOSS_FIGHT_CAMERA) {
                          set_camera_mode_boss_fight(c);
-@@ -10811,7 +10817,7 @@ u8 sZoomOutAreaMasks[] = {
+@@ -10811,7 +10830,7 @@ u8 sZoomOutAreaMasks[] = {
      ZOOMOUT_AREA_MASK(0,0,0,0, 0,0,0,0), // Unused         | Unused
      ZOOMOUT_AREA_MASK(0,0,0,0, 1,0,0,0), // BBH            | CCM
      ZOOMOUT_AREA_MASK(0,0,0,0, 0,0,0,0), // CASTLE_INSIDE  | HMC
@@ -40,3 +86,46 @@ index 0925e96..88d282b 100644
      ZOOMOUT_AREA_MASK(1,0,0,0, 1,0,0,0), // SL             | WDW
      ZOOMOUT_AREA_MASK(0,0,0,0, 1,1,0,0), // JRB            | THI
      ZOOMOUT_AREA_MASK(0,0,0,0, 1,0,0,0), // TTC            | RR
+@@ -11551,3 +11570,42 @@ void obj_rotate_towards_point(struct Object *o, Vec3f point, s16 pitchOff, s16 y
+ #include "behaviors/end_birds_1.inc.c"
+ #include "behaviors/end_birds_2.inc.c"
+ #include "behaviors/intro_scene.inc.c"
++
++/* Earth 64 (e64_world.c): a seamless world moved its frame -- every position the camera keeps moves by (-dx, -dz) */
++static void e64_shift3(Vec3f v, f32 dx, f32 dz) {
++    v[0] -= dx, v[2] -= dz;
++}
++void e64_camera_shift(f32 dx, f32 dz) {
++    s32 i;
++
++    e64_shift3(gLakituState.curFocus, dx, dz);
++    e64_shift3(gLakituState.curPos, dx, dz);
++    e64_shift3(gLakituState.goalFocus, dx, dz);
++    e64_shift3(gLakituState.goalPos, dx, dz);
++    e64_shift3(gLakituState.focus, dx, dz);
++    e64_shift3(gLakituState.pos, dx, dz);
++    if (gCamera != NULL) {
++        e64_shift3(gCamera->focus, dx, dz);
++        e64_shift3(gCamera->pos, dx, dz);
++    }
++    e64_shift3(sOldPosition, dx, dz);
++    e64_shift3(sOldFocus, dx, dz);
++    for (i = 0; i < 2; i++) {
++        e64_shift3(gPlayerCameraState[i].pos, dx, dz);
++    }
++    e64_shift3(sModeTransition.marioPos, dx, dz);
++    e64_shift3(sModeInfo.transitionStart.focus, dx, dz);
++    e64_shift3(sModeInfo.transitionStart.pos, dx, dz);
++    e64_shift3(sModeInfo.transitionEnd.focus, dx, dz);
++    e64_shift3(sModeInfo.transitionEnd.pos, dx, dz);
++    e64_shift3(sCameraStoreCUp.pos, dx, dz);
++    e64_shift3(sCameraStoreCUp.focus, dx, dz);
++    e64_shift3(sCameraStoreCutscene.pos, dx, dz);
++    e64_shift3(sCameraStoreCutscene.focus, dx, dz);
++    e64_shift3(sParTrackTransOff.pos, dx, dz);
++    e64_shift3(sParTrackTransOff.focus, dx, dz);
++    e64_shift3(sFixedModeBasePosition, dx, dz);
++    for (i = 0; i < 10; i++) {
++        e64_shift3(sCutsceneVars[i].point, dx, dz);
++    }
++}

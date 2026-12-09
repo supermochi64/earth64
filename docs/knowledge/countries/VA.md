@@ -1,7 +1,7 @@
 # Vatican City (VA)
 
 Compact page. The Vatican is a walled enclave inside Rome: outside the walls use Rome (an Italian page when it exists).
- marks general field knowledge that no fetched source spells out.
+Some details are general field knowledge that no fetched source spells out.
 
 ## 1. Languages and scripts on the street
 

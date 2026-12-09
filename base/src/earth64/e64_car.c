@@ -25,6 +25,7 @@
 #include "engine/math_util.h"
 #include "engine/surface_collision.h"
 #include "engine/surface_load.h"
+#include "game/behavior_actions.h"
 #include "game/camera.h"
 #include "game/game_init.h"
 #include "game/interaction.h"
@@ -37,6 +38,10 @@
 #include "game/rendering_graph_node.h"
 #include "game/spawn_sound.h"
 #include "e64.h"
+#include "e64_hud.h"
+#include "e64_plane.h"
+#include "e64_sound.h"
+#include "e64_weapons.h"
 
 #define o gCurrentObject
 
@@ -98,10 +103,17 @@ static struct Object *sPromptCar;
 /* the car's model (base/tools/extract_car_model.py) */
 #include "model/car_model.inc.c"
 #include "model/car_lod.inc.c"
+#include "model/car_mid.inc.c"
 
 /* beyond this (units from the camera) the car is drawn by its far model (base/tools/car_lod.py): the full one is
    ~800 triangles, six of them in view took ~10 ms of the RSP's frame in ares */
 #define E64_CAR_LOD 2600
+/* ... and in the jet (A-007): from the chase view (~1150 behind, over the roofs) the cars below were full models up to
+   2600, ~2-6 ms of the RSP over a town in ares; from 1300 the far model, which looks right from the street already */
+#define E64_CAR_LOD_FLY 1300
+/* ... and from here to E64_CAR_LOD the mid model (base/tools/car_mid.py: quadric edge collapse, ~560 triangles of the
+   full ~1170; Dec 2026: a full car 15-26 m away cost ~1-2 ms of the RSP in Midtown 1:1's street views in ares) */
+#define E64_CAR_MID 1400
 
 #define oE64CarHomeYaw OBJECT_FIELD_S32(0x1B)   // where it was parked (oHome is its spot)
 
@@ -112,6 +124,7 @@ static f32 ray_surface_distance(Vec3f orig, Vec3f dir, f32 maxLen, struct Surfac
     f32 e1x, e1y, e1z, e2x, e2y, e2z, hx, hy, hz, sx, sy, sz, qx, qy, qz;
     f32 a, f, u, v, t;
     f32 v0x = surf->vertex1[0], v0y = surf->vertex1[1], v0z = surf->vertex1[2];
+    const s32 *pend = e64_pend(surf);
 
     e1x = surf->vertex2[0] - v0x;
     e1y = surf->vertex2[1] - v0y;
@@ -119,6 +132,9 @@ static f32 ray_surface_distance(Vec3f orig, Vec3f dir, f32 maxLen, struct Surfac
     e2x = surf->vertex3[0] - v0x;
     e2y = surf->vertex3[1] - v0y;
     e2z = surf->vertex3[2] - v0z;
+    if (pend != NULL) { // (a world surface whose rebase shift is pending: where it really is)
+        v0x -= pend[0], v0z -= pend[1];
+    }
     hx = dir[1] * e2z - dir[2] * e2y;
     hy = dir[2] * e2x - dir[0] * e2z;
     hz = dir[0] * e2y - dir[1] * e2x;
@@ -146,9 +162,11 @@ static f32 ray_surface_distance(Vec3f orig, Vec3f dir, f32 maxLen, struct Surfac
 }
 
 /* how far from `from` towards `to` before a static surface is in the way (the full length if none) */
-static f32 e64_ray_clear_distance(Vec3f from, Vec3f to) {
+struct Surface *gE64RaySurf;    // (the surface the last e64_ray_clear_distance stopped at; NULL: clear)
+
+f32 e64_ray_clear_distance(Vec3f from, Vec3f to) {
     Vec3f dir;
-    f32 len, best, t;
+    f32 len, best, t, y0, y1;
     s32 cx0, cz0, cx1, cz1, cx, cz, k;
     struct SurfaceNode *node;
 
@@ -163,6 +181,9 @@ static f32 e64_ray_clear_distance(Vec3f from, Vec3f to) {
     dir[1] /= len;
     dir[2] /= len;
     best = len;
+    gE64RaySurf = NULL;
+    // (a surface wholly above or below the ray cannot cut it: most of a town under a high camera ray)
+    y0 = MIN(from[1], to[1]) - 1.0f, y1 = MAX(from[1], to[1]) + 1.0f;
     cx0 = ((s32) MIN(from[0], to[0]) + LEVEL_BOUNDARY_MAX) / CELL_SIZE;
     cx1 = ((s32) MAX(from[0], to[0]) + LEVEL_BOUNDARY_MAX) / CELL_SIZE;
     cz0 = ((s32) MIN(from[2], to[2]) + LEVEL_BOUNDARY_MAX) / CELL_SIZE;
@@ -174,10 +195,14 @@ static f32 e64_ray_clear_distance(Vec3f from, Vec3f to) {
     for (cz = cz0; cz <= cz1; cz++) {
         for (cx = cx0; cx <= cx1; cx++) {
             for (k = 0; k < 3; k++) {
-                for (node = gStaticSurfacePartition[cz][cx][k].next; node != NULL; node = node->next) {
+                for (node = gStaticSurfacePartition[(cz + gCellOffZ) & NUM_CELLS_INDEX][(cx + gCellOffX) & NUM_CELLS_INDEX][k].next; node != NULL; node = node->next) {
+                    if (node->surface->upperY < y0 || node->surface->lowerY > y1) {
+                        continue;
+                    }
                     t = ray_surface_distance(from, dir, best, node->surface);
                     if (t > 0.0f) {
                         best = t;
+                        gE64RaySurf = node->surface;
                     }
                 }
             }
@@ -200,6 +225,7 @@ static const u8 sPaint[8][3] = {
 };
 static Gfx *sBodyDL[8];
 static Gfx *sFarDL[8];
+static Gfx *sMidDL[8];
 
 /* A copy of the body's vertices in another paint, and of its display list pointing at them. The
    paint's vertex colours are its tint times the baked light plus a white gloss: (r, g, b) =
@@ -250,6 +276,7 @@ void e64_car_prepare_variants(const struct E64Object *objs, s32 count) {
     for (i = 0; i < 8; i++) {
         sBodyDL[i] = NULL;
         sFarDL[i] = NULL;
+        sMidDL[i] = NULL;
     }
     for (i = 0; i < count; i++) {
         if (objs[i].type == E64_OBJ_CAR) {
@@ -257,9 +284,22 @@ void e64_car_prepare_variants(const struct E64Object *objs, s32 count) {
             if (v != 0 && sBodyDL[v] == NULL) {
                 sBodyDL[v] = make_variant(v);
                 sFarDL[v] = make_variant_of(v, e64_car_far_vtx, sizeof(e64_car_far_vtx), e64_car_far_dl, sizeof(e64_car_far_dl));
+                sMidDL[v] = make_variant_of(v, e64_car_mid_vtx, sizeof(e64_car_mid_vtx), e64_car_mid_dl, sizeof(e64_car_mid_dl));
             }
         }
     }
+}
+
+/* (e64_life.c) a paint for a driving car: one of those the level prepared (red always is) */
+s32 e64_car_pick_paint(u32 r) {
+    s32 v[8], n = 0, i;
+
+    for (i = 0; i < 8; i++) {
+        if (i == 0 || sBodyDL[i] != NULL) {
+            v[n++] = i;
+        }
+    }
+    return v[r % n];
 }
 
 void e64_car_level_init(void) {
@@ -270,6 +310,33 @@ void e64_car_level_init(void) {
         sCars[i] = NULL;
     }
     sPromptCar = NULL;
+    e64_plane_level_init();
+    e64_weapons_level_init();
+}
+
+/* (e64_world.c) a despawned car leaves the car list (its slot may hold another object next frame) */
+void e64_car_forget(struct Object *car) {
+    s32 i;
+    for (i = 0; i < MAX_CARS; i++) {
+        if (sCars[i] == car) {
+            sCars[i] = NULL;
+            gE64Car.count--;
+        }
+    }
+    if (sPromptCar == car) {
+        sPromptCar = NULL;
+    }
+    if (gE64Car.obj == car) {
+        gE64Car.obj = NULL;
+    }
+}
+
+/* (e64_world.c) the frame moved: the driven car's own positions too */
+void e64_car_shift(f32 dx, f32 dz) {
+    gE64Car.pos[0] -= dx, gE64Car.pos[2] -= dz;
+    gE64Car.camFocus[0] -= dx, gE64Car.camFocus[2] -= dz;
+    gE64Car.enterFrom[0] -= dx, gE64Car.enterFrom[2] -= dz;
+    e64_plane_shift(dx, dz);
 }
 
 /* the body in its paint (GEO_ASM in the car's geo layout) */
@@ -302,14 +369,55 @@ Gfx *geo_e64_car_far(s32 callContext, struct GraphNode *node, UNUSED Mat4 *mtx) 
     return NULL;
 }
 
+/* the mid model's painted faces in the car's paint (its other faces: e64_car_mid_rest_dl, one for every paint) */
+Gfx *geo_e64_car_mid(s32 callContext, struct GraphNode *node, UNUSED Mat4 *mtx) {
+    struct Object *obj = (struct Object *) gCurGraphNodeObject;
+    Gfx *dl = (Gfx *) e64_car_mid_dl;
+
+    if (callContext == GEO_CONTEXT_RENDER) {
+        node->flags = (node->flags & 0xFF) | (LAYER_OPAQUE << 8);
+        if (obj != NULL && sMidDL[obj->oBhvParams2ndByte & 7] != NULL) {
+            dl = sMidDL[obj->oBhvParams2ndByte & 7];
+        }
+        return dl;
+    }
+    return NULL;
+}
+
 /* the wheels roll and steer on the car being driven, the steering wheel turns */
 Gfx *geo_e64_car_wheel(s32 callContext, struct GraphNode *node, UNUSED Mat4 *mtx) {
     if (callContext == GEO_CONTEXT_RENDER) {
         if ((struct Object *) gCurGraphNodeObject == gE64Car.obj && gE64Car.obj != NULL
             && gE64Car.obj->oAction == CAR_DRIVEN) {
             car_wheel_node(node, gE64Car.wheelSpin, gE64Car.steerAngle);
+        } else if (gCurGraphNodeObject != NULL
+                   && ((struct Object *) gCurGraphNodeObject)->behavior == segmented_to_virtual(bhvE64Traffic)) {
+            // (a car driving the streets: e64_life.c turns its wheels)
+            car_wheel_node(node, (s16) ((struct Object *) gCurGraphNodeObject)->oE64TrafficSpin, 0);
         } else {
             car_wheel_node(node, 0, 0);
+        }
+    }
+    return NULL;
+}
+
+/* (the first node under the car's root) the three models' switch distances: far from E64_CAR_LOD (in the jet
+   E64_CAR_LOD_FLY), mid from E64_CAR_MID (never past the far one's start) -- the shared graph's three render-range
+   nodes that follow it, set before they are tested */
+s32 gE64CarLod = E64_CAR_LOD; // (tests, ares A/B: the switch distances on foot)
+s32 gE64CarMid = E64_CAR_MID;
+Gfx *geo_e64_car_lod(s32 callContext, struct GraphNode *node, UNUSED Mat4 *mtx) {
+    if (callContext == GEO_CONTEXT_RENDER) {
+        struct GraphNodeLevelOfDetail *far = (struct GraphNodeLevelOfDetail *) node->next;
+        struct GraphNodeLevelOfDetail *mid = far != NULL ? (struct GraphNodeLevelOfDetail *) far->node.next : NULL;
+        struct GraphNodeLevelOfDetail *near = mid != NULL ? (struct GraphNodeLevelOfDetail *) mid->node.next : NULL;
+        s16 d = gE64Plane.mstate == MS_FLY ? E64_CAR_LOD_FLY : gE64CarLod, m = MIN(gE64CarMid, d);
+        if (near != NULL && far->node.type == GRAPH_NODE_TYPE_LEVEL_OF_DETAIL
+            && mid->node.type == GRAPH_NODE_TYPE_LEVEL_OF_DETAIL && near->node.type == GRAPH_NODE_TYPE_LEVEL_OF_DETAIL) {
+            far->minDistance = d;
+            mid->minDistance = m;
+            mid->maxDistance = d;
+            near->maxDistance = m;
         }
     }
     return NULL;
@@ -318,11 +426,35 @@ Gfx *geo_e64_car_wheel(s32 callContext, struct GraphNode *node, UNUSED Mat4 *mtx
 const GeoLayout e64_car_geo[] = {
     GEO_CULLING_RADIUS(900),
     GEO_OPEN_NODE(),
+      GEO_ASM(0, geo_e64_car_lod),
       GEO_RENDER_RANGE(E64_CAR_LOD, 32767),
       GEO_OPEN_NODE(),
         GEO_ASM(0, geo_e64_car_far),
       GEO_CLOSE_NODE(),
-      GEO_RENDER_RANGE(-32768, E64_CAR_LOD),
+      GEO_RENDER_RANGE(E64_CAR_MID, E64_CAR_LOD),
+      GEO_OPEN_NODE(),
+        GEO_ASM(0, geo_e64_car_mid),
+        GEO_DISPLAY_LIST(LAYER_OPAQUE, e64_car_mid_rest_dl),
+        GEO_DISPLAY_LIST(LAYER_TRANSPARENT, e64_car_body_dl_transparent),
+        GEO_SWITCH_CASE(3, geo_switch_anim_state),
+        GEO_OPEN_NODE(),
+            GEO_NODE_START(),
+            GEO_OPEN_NODE(),
+                GEO_DISPLAY_LIST(LAYER_OPAQUE, e64_car_lights0_dl_opaque),
+            GEO_CLOSE_NODE(),
+            GEO_NODE_START(),
+            GEO_OPEN_NODE(),
+                GEO_DISPLAY_LIST(LAYER_OPAQUE, e64_car_lights1_dl_opaque),
+                GEO_DISPLAY_LIST(LAYER_TRANSPARENT, e64_car_lights1_dl_transparent),
+            GEO_CLOSE_NODE(),
+            GEO_NODE_START(),
+            GEO_OPEN_NODE(),
+                GEO_DISPLAY_LIST(LAYER_OPAQUE, e64_car_lights2_dl_opaque),
+                GEO_DISPLAY_LIST(LAYER_TRANSPARENT, e64_car_lights2_dl_transparent),
+            GEO_CLOSE_NODE(),
+        GEO_CLOSE_NODE(),
+      GEO_CLOSE_NODE(),
+      GEO_RENDER_RANGE(-32768, E64_CAR_MID),
       GEO_OPEN_NODE(),
         GEO_ASM(0, geo_e64_car_body),
         GEO_DISPLAY_LIST(LAYER_TRANSPARENT, e64_car_body_dl_transparent),
@@ -414,6 +546,7 @@ static void car_start_driving(struct MarioState *m, struct Object *car) {
     mario_drop_held_object(m);
     set_mario_action(m, ACT_E64_DRIVE, 0);
     play_sound(SOUND_MARIO_HOOHOO, m->marioObj->header.gfx.cameraToObject);
+    e64_sound_car_event(E64_CAR_EV_OPEN, 0.0f);
 }
 
 static void car_release(void) {
@@ -443,6 +576,7 @@ static s32 mario_get_out(struct MarioState *m) {
     f32 x, z, fy;
     s32 k;
 
+    e64_sound_car_event(E64_CAR_EV_OUT, 0.0f);
     // (the Z that got him out is spent: in the air the same frame it made him ground-pound)
     m->input &= ~(INPUT_Z_PRESSED | INPUT_Z_DOWN);
 
@@ -493,6 +627,9 @@ s32 e64_car_drive(struct MarioState *m) {
     Vec3f seat;
     f32 t;
 
+    if (e64_plane_aboard()) {
+        return e64_plane_act(m);     // (the plane, e64_plane.c: Mario's action is this one while he flies)
+    }
     if (car == NULL) {
         return set_mario_action(m, ACT_FREEFALL, 0);
     }
@@ -516,7 +653,7 @@ s32 e64_car_drive(struct MarioState *m) {
         if (++m->actionTimer > 14) {
             m->actionState = DRIVE_ON;
             car->oAnimState = 1;
-            play_sound(SOUND_GENERAL_CANNON_UP, car->header.gfx.cameraToObject);
+            e64_sound_car_event(E64_CAR_EV_IN, 0.0f); // the door shuts, the engine starts (e64_sound.c)
         }
         return FALSE;
     }
@@ -591,14 +728,18 @@ void e64_car_before_mario_step(struct MarioState *m) {
 
     gE64Car.promptShown = FALSE;
     sPromptCar = NULL;
+    e64_plane_before_mario_step(m);
+    if (m->action == ACT_E64_DRIVE) {
+        return;
+    }
     if (gE64Car.count == 0 || m->heldObj != NULL
         || (group != ACT_GROUP_STATIONARY && group != ACT_GROUP_MOVING) || (m->action & ACT_FLAG_AIR)) {
         return;
     }
     for (i = 0; i < MAX_CARS; i++) {
         struct Object *car = sCars[i];
-        if (car == NULL || car->oAction != CAR_EMPTY || !(car->activeFlags & ACTIVE_FLAG_ACTIVE)) {
-            continue;
+        if (car == NULL || car->oAction != CAR_EMPTY || !(car->activeFlags & ACTIVE_FLAG_ACTIVE) || car->oE64CarWreck) {
+            continue;   // (a wreck the jet made: no getting in)
         }
         if (ABS(m->pos[0] - car->oPosX) > 600.0f || ABS(m->pos[2] - car->oPosZ) > 600.0f) {
             continue;
@@ -617,21 +758,148 @@ void e64_car_before_mario_step(struct MarioState *m) {
     }
 }
 
+/* ------------------------------------------------------------------------------------ hit by the jet */
+
+/* The jet (e64_plane.c plane_cars) hits the cars, parked ones (this file's) and the traffic (e64_life.c): a slow roll
+   shoves them, a fast one throws them, tumbling, until they land and lie as wrecks (on the roof, if they land so). A
+   car in the air is no solid (its collision is not loaded); at rest it is again, where it lies. */
+s32 e64_car_list(struct Object **out, s32 max) {
+    struct ObjectNode *head = &gObjectLists[OBJ_LIST_SURFACE], *on;
+    const BehaviorScript *car = segmented_to_virtual(bhvE64Car), *traffic = segmented_to_virtual(bhvE64Traffic);
+    s32 n = 0;
+
+    for (on = head->next; on != head && n < max; on = on->next) {
+        struct Object *o2 = (struct Object *) on;
+        if (o2->activeFlags == ACTIVE_FLAG_DEACTIVATED || (o2->behavior != car && o2->behavior != traffic)
+            || o2->oE64CarWreck == 1 || (o2->behavior == car && o2->oAction != CAR_EMPTY)) {
+            continue;
+        }
+        out[n++] = o2;
+    }
+    return n;
+}
+
+void e64_car_fling(struct Object *c, f32 vx, f32 vy, f32 vz, s16 spinYaw, s16 spinRoll) {
+    c->oVelX = vx, c->oVelY = vy, c->oVelZ = vz;
+    c->oAngleVelYaw = spinYaw, c->oAngleVelRoll = spinRoll, c->oAngleVelPitch = (s16) (spinRoll / 3);
+    c->oE64CarWreck = 1;
+    c->oPosY += 20.0f;
+}
+
+void e64_car_shove(struct Object *c, f32 dx, f32 dz, s16 turn) {
+    struct Surface *floor;
+    f32 y;
+    c->oPosX += dx, c->oPosZ += dz;
+    c->oFaceAngleYaw += turn;
+    c->oMoveAngleYaw = c->oFaceAngleYaw;
+    y = find_floor(c->oPosX, c->oPosY + 150.0f, c->oPosZ, &floor);
+    if (floor != NULL && floor->object != c && ABS(y - c->oPosY) < 120.0f) {
+        c->oPosY = y + (c->oE64CarWreck == 2 && (u16) (c->oFaceAngleRoll + 0x4000) >= 0x8000 ? 86.0f : 0.0f);
+    }
+}
+
+void e64_car_wreck_step(struct Object *c) {
+    struct Surface *floor;
+    struct WallCollisionData wc;
+    struct Object *was = gCurrentObject;
+    f32 y;
+
+    gCurrentObject = c;         // (the traffic's comes from e64_life.c's manager: the sounds and the dust at the car)
+
+    c->oVelY = MAX(c->oVelY - CAR_GRAVITY, CAR_MAX_FALL);
+    c->oPosX += c->oVelX, c->oPosY += c->oVelY, c->oPosZ += c->oVelZ;
+    c->oFaceAngleYaw += c->oAngleVelYaw;
+    c->oFaceAngleRoll += c->oAngleVelRoll;
+    c->oFaceAnglePitch += c->oAngleVelPitch;
+    c->oMoveAngleYaw = c->oFaceAngleYaw;
+    // walls: pushed out, the speed into it lost
+    wc.x = c->oPosX, wc.y = c->oPosY + 40.0f, wc.z = c->oPosZ;
+    wc.offsetY = 0.0f, wc.radius = 130.0f;
+    if (find_wall_collisions(&wc) != 0) {
+        f32 nx = wc.x - c->oPosX, nz = wc.z - c->oPosZ, l = sqrtf(nx * nx + nz * nz), vn;
+        c->oPosX = wc.x, c->oPosZ = wc.z;
+        if (l > 0.01f) {
+            nx /= l, nz /= l;
+            vn = c->oVelX * nx + c->oVelZ * nz;
+            if (vn < 0.0f) {
+                c->oVelX -= 1.4f * vn * nx, c->oVelZ -= 1.4f * vn * nz;
+            }
+        }
+    }
+    y = find_floor(c->oPosX, c->oPosY + 200.0f, c->oPosZ, &floor);
+    if (floor != NULL && c->oPosY <= y && c->oVelY < 0.0f) {
+        c->oPosY = y;
+        if (c->oVelY < -16.0f) {
+            // a bounce: the tumble slows
+            c->oVelY = -c->oVelY * 0.3f;
+            c->oVelX *= 0.6f, c->oVelZ *= 0.6f;
+            c->oAngleVelYaw = (s16) (c->oAngleVelYaw * 0.5f);
+            c->oAngleVelRoll = (s16) (c->oAngleVelRoll * 0.5f);
+            c->oAngleVelPitch = (s16) (c->oAngleVelPitch * 0.4f);
+            cur_obj_play_sound_2(SOUND_GENERAL_BIG_POUND);
+            spawn_mist_particles_variable(0, 0, 46.0f);
+        } else {
+            // at rest: on its wheels or on its roof, whichever is nearer
+            s32 roof = (u16) (c->oFaceAngleRoll + 0x4000) >= 0x8000;
+            c->oFaceAngleRoll = roof ? 0x8000 : 0;
+            c->oFaceAnglePitch = 0;
+            c->oVelX = c->oVelY = c->oVelZ = 0.0f;
+            c->oAngleVelYaw = c->oAngleVelRoll = c->oAngleVelPitch = 0;
+            c->oPosY = y + (roof ? 86.0f : 0.0f);
+            c->oE64CarWreck = 2;
+            cur_obj_play_sound_2(SOUND_GENERAL_BIG_POUND);
+        }
+    }
+    gCurrentObject = was;
+}
+
 /* ------------------------------------------------------------------------------------ HUD */
 
+/* the speedometer and the prompts (drawn by e64_hud.c e64_hud_drive): the car's state for them */
 void e64_car_hud(void) {
+    static s32 sDriveFrames, sStill;
     struct E64Car *c = &gE64Car;
+    struct MarioState *m = gMarioState;
+    struct E64DriveHud d;
+    f32 s = ABS(c->fwdSpeed);
 
-    if (gMarioState->action == ACT_E64_DRIVE && gMarioState->actionState == DRIVE_ON) {
-        s32 kmh = (s32) (ABS(c->fwdSpeed) * CAR_KMH + 0.5f);
-        // (right-aligned before the unit; '/' and 'V'-less words use Earth 64's own glyphs, e64_level.c)
-        print_text_fmt_int(258 - 12 * (kmh >= 100 ? 3 : kmh >= 10 ? 2 : 1), 20, "%d", kmh);
-        print_text(262, 20, "KM/H");
-        c->hudFrames++;
-    } else if (c->promptShown) {
-        print_text_centered(160, 40, "B GET IN");
-        c->hudFrames++;
+    if (e64_plane_hud()) {
+        return;
     }
+    bzero(&d, sizeof(d));
+    d.topKmh = CAR_TOP_SPEED * CAR_KMH;
+    if (m->action == ACT_E64_DRIVE && m->actionState == DRIVE_ON && c->obj != NULL) {
+        d.driving = TRUE;
+        d.kmh = c->fwdSpeed * CAR_KMH;
+        d.braking = c->braking;
+        // the gears as the engine's sound has them (car_core.inc.c car_effects): shifts at 32 and 62
+        if (c->fwdSpeed < -1.0f) {
+            d.gear = -1, d.rev = s / CAR_REVERSE_TOP;
+        } else if (s < 1.0f && !(m->controller->buttonDown & A_BUTTON)) {
+            d.gear = 0, d.rev = 0.0f;
+        } else if (s < 32.0f) {
+            d.gear = 1, d.rev = s / 32.0f;
+        } else if (s < 62.0f) {
+            d.gear = 2, d.rev = (s - 32.0f) / 30.0f;
+        } else {
+            d.gear = 3, d.rev = (s - 62.0f) / (CAR_TOP_SPEED - 62.0f);
+        }
+        d.rev = CLAMP(d.rev, 0.0f, 1.0f);
+        sDriveFrames++;
+        sStill = s < 2.0f ? sStill + 1 : 0;
+        // how to get out: just after getting in, and whenever the car stands still a moment
+        if (!c->exitRequest && (sDriveFrames < 75 || sStill > 24)) {
+            d.prompt = 'Z', d.promptLabel = "Get out";
+        }
+        c->hudFrames++;
+    } else {
+        sDriveFrames = sStill = 0;
+        if (c->promptShown) {
+            d.prompt = 'B', d.promptLabel = "Get in";
+            c->hudFrames++;
+        }
+    }
+    e64_hud_drive(&d);
 }
 
 struct Object *e64_car_object(void) {
@@ -681,6 +949,9 @@ s32 e64_car_camera(struct Camera *cam) {
         }
         return TRUE;
     }
+    if (e64_plane_camera(cam)) {
+        return TRUE;
+    }
     return car_camera(cam);
 }
 
@@ -723,6 +994,14 @@ void bhv_e64_car_loop(void) {
             }
         }
         return;
+    }
+    if (o->oE64CarWreck == 1) {
+        // thrown by the jet: flying, tumbling (no solid while it does)
+        e64_car_wreck_step(o);
+        if (o->oPosY >= gE64.header->deathY) {
+            return;
+        }
+        o->oE64CarWreck = 0;
     }
     if (o->oPosY < gE64.header->deathY) {
         // lost off the map: towed back to its spot

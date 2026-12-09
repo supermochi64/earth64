@@ -2,7 +2,7 @@
 
 Shared basics: `regions/europe_vienna_signs.md` (signs, plates) and `regions/post_soviet.md` (Cyrillic signs,
 microrayon courtyards, kiosks, gas pipes, Soviet props). This page holds what is Russian.
- = general field knowledge not spelled out by a listed source.
+Some details are general field knowledge not spelled out by a listed source.
 
 ## 1. Languages and scripts on the street
 

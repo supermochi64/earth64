@@ -1,0 +1,14 @@
+diff --git a/actors/common1.c b/actors/common1.c
+index 702fd21..0368707 100644
+--- a/actors/common1.c
++++ b/actors/common1.c
+@@ -55,7 +55,8 @@ UNUSED static const u64 binid_11 = 11;
+ #include "mario_cap/model.inc.c"
+ UNUSED static const u64 binid_12 = 12;
+ 
+-#include "power_meter/model.inc.c"
++// Earth 64: no stock power meter (its textures, 24 KB of the pool): the HUD kit draws it (e64_hud.c e64_hud_power)
++// #include "power_meter/model.inc.c"
+ UNUSED static const u64 binid_13 = 13;
+ 
+ UNUSED static const u64 binid_14 = 14;

@@ -135,7 +135,8 @@ model, by tier. Parallel work: one person per model file; never hand-edit `index
    `M.spot('view', p)` for a good camera direction. Plinths reach a few metres below 0 (the ground around may fall).
 6. `node tools/landmarks/build.mjs <id> && node tools/landmarks/gallery.mjs <id>`; look at
    out/look/landmarks/<id>_model.png, compare with the page and your knowledge of the real thing, iterate. Fix every
-   WARN; budgets beyond the defaults go in `SPEC.budget` with a reason.
+   WARN; budgets beyond the defaults go in `SPEC.budget` with a reason. The build fails while the model check finds
+   see-through faces, cracks, z-fights or flipped normals (below: `check.mjs <id> --png out/look/check` shows where).
 7. A world-suite place containing it: reuse one (`tests/world/places.json`, add the id to its `"landmarks"`) or add
    one (lat/lon/size, `"landmarks": ["<id>"]`), fetch it (`tests/world/fetch.sh <place>`, then
    `node tools/fetch_horizon.mjs out/scenes/world/<place>` and `node tools/add_waterways.mjs out/scenes/world/<place>`).
@@ -460,6 +461,69 @@ it into the materials).
   - Wat Arun's first porcelain texture packed saturated flowers at a 4-texel pitch, and in game it averaged into
     dark blue-grey. Fewer, smaller, pastel flowers mixed 60 % toward white read as porcelain on white.
 
+## The model check (`tools/landmarks/check.mjs`, Dec 2026)
+
+Every `build.mjs` run (also `--check`; not `--fast`) checks each model it builds after the asset's round trip and
+**fails the build** (exit 1, `MODEL CHECK FAILED`) on any of these:
+
+- **See-through faces** (transparent-looking faces): a software z-buffer with triangle ids renders the decoded
+  near tier from 64 aerial views (elevations 8 / 25 / 50 / 82 degrees, 16 round, fov 50) and 24 eye-level views
+  (1.7 m, at 1.02x and 0.7x the bounding radius, fov 70), with a ground plane at y 0 as an occluder. A pixel is
+  see-through when the nearest surface is a **culled back face** and the nearest **drawn** surface lies more than
+  max(3 cm, 0.4 % of the depth) behind it (two passes: all triangles, then drawn ones only; silhouettes and shared
+  edges do not count). A bad pixel needs a bad neighbour; a triangle is an error from 4 px in its best view.
+  Unculled (`cull: false`) cut-outs never count; xlu (layer 5) is ignored; views from inside a closed shape (culled
+  back faces > 30 % of the model's pixels) are skipped. The mid tier (160 px) and far tier (120 px) get the aerial
+  views too.
+- **Cracks (pinholes)**: sky pixels between two drawn faces of equal depth (2 %) that meet (a vertex within 2 cm of
+  the other's edges): error > 24 px, warning > 8.
+- **Z-fighting**: coplanar same-facing triangle pairs (6 mm) whose overlap (Sutherland-Hodgman) is > 0.05 m2.
+- **Normals against the winding** (dot < -0.5).
+- **Texture coordinates out of s10.5** (as landmarks_test: clamped materials are not shifted by the emission; wrapped
+  ones must fit after the whole-period shift): the generation would fail. Clamped coordinates off the texture (the
+  edge texels smear over the face) are a warning (the Capitol's rusticated plinth below grade, the White House's piers).
+- Warnings only: degenerate triangles (< 1e-5 m2), an alpha layer with no transparent texel / an xlu one fully
+  opaque, floating parts (vertex-connected pieces, grown by box contact +-3 cm, that do not reach the ground).
+
+`node tools/landmarks/check.mjs [ids] [--png dir] [--quiet] [--strict] [--write-baseline]` runs it alone;
+`--png out/look/check` writes each failing view (magenta: this material's see-through pixels, orange: other
+materials, red: pinholes) -- look at those first, then list the triangles (the material and the position in the
+ERROR line). The ratchet: `tools/landmarks/check_baseline.json` holds the counts of the 133 models that were built
+before the check (one line each: seeThrough, midSeeThrough, farSeeThrough, pinholes +6, zfight +0.05 m2,
+normalsFlipped); they may not get worse, a model not in the file must pass clean. Fix a legacy model, then delete
+its line (never raise one). `--strict` ignores the baseline.
+
+The first full run (9 Dec 2026, 143 models): 9 pass clean (incl. the four DC models after their fixes), 17 have no
+see-through face but other errors, 9 have 1-9 see-through triangles, 117 have 10 or more. Error lines: 390
+see-through (near), 102 mid tier, 83 far tier, 90 z-fight, 3 pinholes; warnings: 37 floating parts, 18 zero-area,
+5 pinholes, 1 alpha. Worst: chichen_itza, st_basils_cathedral (995), maracana (745), milan_cathedral (610),
+st_pauls (596), sagrada_familia (532). Checked by eye: taj_mahal's 'recess' niches face inward, the Eiffel Tower's
+first-floor deck has no underside (sky from below), Big Ben's belfry 'iron' is open from above.
+
+What it found in the DC models, and the fixes (patterns to avoid):
+
+- `tri()` with normals on every vertex **and** `flip: true`: the winding is made to oppose the normals (flip is
+  applied after the normal-driven winding). The White House's bow walls and Lincoln's entablature faced inward.
+  Never combine `flip` with `n`.
+- Faces flipped "to be safe": the White House lawn slopes, retaining wall, pad and the Monument's kerb step were
+  wrong because a `flip: true` was copied from a neighbour. An edge a -> b of a CCW ring faces out with the normal
+  (-(bz - az), bx - ax) / L; `M.quad` is CCW seen from the front (right-hand cross of p1 - p0, p2 - p0).
+- Pediments: the raking cornice, its roof and the fascia need `flip: s < 0` / `s > 0` per side; give the eave a
+  soffit and the back a gable, or the roof is open from below and behind.
+- Boxes on a band (entablatures, cornices): `skip` the bottom only where something covers it; open corners where
+  offset faces meet: lengthen each offset face by the offset at both ends (Lincoln's coping), or mitre them.
+- `polyFill` with holes makes long slivers that overlap after the 1/64 m quantisation (z-fight). Fill with
+  rectangles cut on one conforming grid (every rectangle's edges + a fixed spacing: no vertex on a neighbour's
+  edge) -- the Capitol terrace; the mesher splits opaque triangles with an edge > 20 m and >= 60 m2 at the longest
+  edge, which makes T-junctions: cut big flat faces into <= 14 m cells yourself.
+- Thin parapets: a band on a wall needs its inner face (and the top); the far tier's simplification must close
+  shapes too (the Capitol's far cornice runs up to the balustrade's top and a roof closes it there).
+- `box()` gives its top planar uv (x, z metres): with a clamped texture (`cms` / `cmt` 2) that is out of range far
+  from the origin (the Capitol's portico cornice: t -1102 texels, landmarks_test fails, s10.5 overflows); pass
+  `top: <untextured material>`.
+- Duplicate soffits / decals in the same plane as their wall: z-fight; 2 cm decals pass the check only when nothing
+  else lies in that plane.
+
 ## Gotchas
 
 - A play test that passes every check and still exits with rc -11 (kyoto_kiyomizu, Dec 2026) crashed in the
@@ -517,7 +581,8 @@ it into the materials).
   `angles`); a polyFill whose fan centre sits inside a column gets black AO streaks across the whole lawn (cut the
   column's base out with `holes`).
 - OSM rings come in either winding: extrude / stack need CCW-from-above (`ccwRing`), or the walls face inward.
-- `M.quad` winding: give normals (`n`) when unsure -- with normals on all vertices the winding follows them.
+- `M.quad` winding: give normals (`n`) when unsure -- with normals on all vertices the winding follows them (but
+  never add `flip: true` to such a face: it then opposes them; the model check catches it).
 - The validator's s10.5 failures in big rectangles (kerbs accumulating texture coordinates along a long straight
   street: `p_` chunks; the far ground `fof_`; water `w_`) were generator-wide, not landmark ones: level.js `addTri`
   now shifts such triangles by whole 512-texel periods (Nov 2026).
@@ -530,3 +595,34 @@ it into the materials).
   toward the wrong outline (Angel 16 m, Lalibela 8 m). When the research anchor sits within ~2 m of the OSM element
   (check: centroid of the element's ring in out/landmarks/ref/<id>.json, whose x / z are metres around the ref's
   own lat / lon, not the anchor), set `fit: { enabled: false }` and place by the anchor (Dec 2026).
+- Undersides low over the ground bake black. The AO rays of a face looking down meet the builder's ground plane
+  (y < 0) within `aoDist` (10 m), so a coping's 0.25 m overhang 4 m up (Lincoln's terrace, Dec 2026) became a hard
+  black hairline on a bright wall in game. Turning its normal outward does not help: the rays still go down. Build
+  low copings, sills and string courses flush (the top projects, nothing faces down), or keep the underside more
+  than ~10 m up. The model check does not see this (it is light, not geometry): look at the in-game close shot.
+- The suite's close camera can land inside a model's open pavilion (the Washington Monument's screening pavilion:
+  a uniform dark frame, cover 0). Judge such a landmark by street / mid; `cover` 0 in landmark_shots.json flags it.
+- The DC review pass (Dec 2026, every tier from all sides and at eye height with views.mjs / view.mjs) found faults
+  the check passes, worth looking for in every model:
+  - Overlaps 1-3 cm apart are not "coplanar" to the check (6 mm) but are 1-2 units at 64 units/m: they fight on the
+    N64 (Lincoln's lawn under the landing, its cella floor 1 cm over the stylobate). Cut the lower surface out.
+  - Walls running 2.5 m under the ground darken from their foot up: the buried vertices bake black AO and the
+    vertex light smears it up the face. Split walls at grade (Jefferson, the Monument's shaft, White House `wallQ`).
+  - One big quad for a flight of steps in mid / far shades with a diagonal and with the material's `lum` glares
+    white against the near tier's stepped flight: strips plus a flat material at the near steps' mean tone (Capitol).
+  - A facade texture reused on a retaining wall or a stair cheek shows windows in earth (White House).
+  - A polygon approximated twice with different segment counts (a 9-sided bow under a 14-sided soffit) opens slits.
+  - Balustrades and pedestals of a block poke through a portico's pediment roof: cut the run between the eaves.
+- Preview caveat: views.mjs / view.mjs drop triangles crossing the camera plane, so a camera right next to a big
+  face can show the building as see-through. Aim the same spot differently before calling it a fault.
+- Buried vertices and AO (build.mjs, Dec 2026): a vertex under the grade (a retaining wall run down to -6 m) now
+  samples its AO 1 m over the grade. Before, it baked the ground plane's full occlusion and the vertex light smeared
+  it up the whole face (Lincoln's terrace wall darkened from its foot up; splitting the wall at grade instead made
+  T-junctions with the coping that the check caught). Only models rebuilt since carry it.
+- Far tiers seen from the whole level (a capitol from its mall): keep the rhythm, not the detail. A 4-texel-a-bay
+  CI4 texture with soft, low-contrast windows reads as a facade without shimmering; a flat colour reads as a slab and
+  a dark band (a loggia's depth) as a hole. Put the columns into such a band as light stripes.
+- Texture rows must fill whole TMEM lines (8 bytes): a CI4 at least 16 texels wide, a CI8 8. A 4-texel CI4 built
+  and passed the model check, then the level's display-list validator failed "chunk (lmf): tile reads TMEM that was
+  never loaded" at the very end of a 40-minute core generation. check.mjs now fails the build on it (it also caught
+  the Berlin TV tower's 8-wide mast texture). Narrow repeats: paint several periods into 16 texels, scale texM.

@@ -108,6 +108,21 @@ done
 done
 mkdir -p "$TREE/src/earth64"
 rsync -rc --delete "$HERE/src/earth64/" "$TREE/src/earth64/"
+# Earth 64's own sound bank and samples (synthesised: base/tools/synth_sounds.py), new files beside the decomp's
+mkdir -p "$TREE/sound/samples/sfx_e64"
+rsync -rc --delete "$HERE/sound/samples/sfx_e64/" "$TREE/sound/samples/sfx_e64/"
+rsync -c "$HERE/sound/sound_banks/26_e64.json" "$TREE/sound/sound_banks/26_e64.json"
+# the characters' voices (base/tools/voices/make_voices.py): a bank + samples each, and the voice channel's entries
+mkdir -p "$TREE/sound/samples/sfx_e64_voices"
+rsync -rc --delete "$HERE/sound/samples/sfx_e64_voices/" "$TREE/sound/samples/sfx_e64_voices/"
+rsync -c "$HERE"/sound/sound_banks/2[789]_e64_voice_*.json "$TREE/sound/sound_banks/"
+# (an included file is no make dependency of the sequence: touch the sequence when the include changed)
+if ! cmp -s "$HERE/sound/sequences/e64_voices.inc" "$TREE/sound/sequences/e64_voices.inc"; then
+  cp "$HERE/sound/sequences/e64_voices.inc" "$TREE/sound/sequences/e64_voices.inc"
+  touch "$TREE/sound/sequences/00_sound_player.s"
+fi
+# Earth 64's own songs (tools/music/*.mjs -> base/sound/sequences/*.m64; sound/sequences.json lists their banks)
+rsync -c "$HERE"/sound/sequences/*.m64 "$TREE/sound/sequences/"
 cp "$E64_ROM" "$TREE/baserom.us.z64"
 
 # ---- build -------------------------------------------------------------------------------------
@@ -123,11 +138,27 @@ ROM=$TREE/build/us/sm64.us.z64
 mips64-elf-nm "$ELF" > "$WORK/symbols.txt"
 MAINEND=$(grep ' _mainSegmentRomEnd$' "$WORK/symbols.txt" | cut -d' ' -f1)
 [ $((16#$MAINEND)) -lt $((0x100000)) ] || die "the main segment is over 1 MB (IPL3 copies only that much)"
+# the island door's code runs wherever the pool put its segment (e64door_code.c): no data of its own, and nothing
+# that points into itself (a relocation against one of its own symbols or sections: a jump table, a float constant
+# from .rodata.cst4 ($LC), a call of its own)
+DOOR_O=$TREE/build/us/src/earth64/e64door_code.o
+if [ -f "$DOOR_O" ]; then
+  OWN=" $(mips64-elf-readelf -sW "$DOOR_O" | awk '$7 != "UND" && $7 != "Ndx" && NF >= 8 { print $8 }' | tr '\n' ' ') "
+  BAD=$(mips64-elf-readelf -rW "$DOOR_O" | awk -v own="$OWN" '/^Relocation section/ { live = $3 !~ /pdr|debug|mdebug/ } live && /^ *[0-9a-f]+ +[0-9a-f]+ +R_MIPS/ { if ($5 == "" || $5 ~ /^[.$]/ || index(own, " " $5 " ") || $3 == "R_MIPS_26") print $3, $5 }' | sort -u)
+  [ -z "$BAD" ] || die "e64door_code.o is not position-independent (relocations: $(echo $BAD))"
+  DATA=$(mips64-elf-readelf -SW "$DOOR_O" | sed -n 's/^ *\[ *[0-9]*\] *//p' | awk '$1 ~ /^\.(data|rodata|bss|sdata|sbss|lit)/ && $5 != "000000" { print $1 }')
+  [ -z "$DATA" ] || die "e64door_code.o has data of its own ($(echo $DATA)): it must keep its state in gE64Door"
+fi
 cp "$ROM" "$WORK/earth64-base.z64"
+# the temple overlay (sm64.ld's last segment): MIO0-packed in the copy (base/tools/pack_overlay.mjs); the
+# decomp's own ROM stays raw, so make's up-to-date check is not fooled
+if grep -q ' _e64templeSegmentRomStart$' "$WORK/symbols.txt"; then
+  node "$HERE/tools/pack_overlay.mjs" "$WORK/earth64-base.z64" "$WORK/symbols.txt" "$TREE/tools/sm64tools"
+fi
 cp "$ELF" "$WORK/earth64-base.elf"
 
 # ---- the patch and its description ------------------------------------------------------------
 say "making the patch"
-node "$HERE/tools/make_base.mjs" "$E64_ROM" "$ROM" "$WORK/symbols.txt" "$ROOT/web/base"
+node "$HERE/tools/make_base.mjs" "$E64_ROM" "$WORK/earth64-base.z64" "$WORK/symbols.txt" "$ROOT/web/base"
 warn_toolchain
 say "done: web/base/earth64-base.bps, web/base/base.json (ROM $WORK/earth64-base.z64, ELF $WORK/earth64-base.elf)"

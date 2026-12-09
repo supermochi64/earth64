@@ -173,12 +173,13 @@ await test('placement: a landmark mostly outside the rectangle is skipped, a par
 await test('a landmark taller than the level vertical room is scaled down uniformly (Eiffel in a 300 m box)', () => {
   const A = assets.find((a) => a.id === 'eiffel_tower');
   const { scene } = syntheticScene(A, 0, 0, 0);
-  scene.metersPerUnit = 0.01;
+  // (LM_ROOM is 59500 units since prep.js sinks the ground for tall structures: at 0.005 m/unit that is 297 m)
+  scene.metersPerUnit = 0.005;
   const logs = [];
   const pl = applyLandmarks(scene, [A], { log: (m) => logs.push(m) }).placements[0];
   assert.ok(pl.s < 1 && pl.s > 0.6, `scale ${pl.s}`);
   assert.ok(A.bbox[4] * pl.s <= LM_ROOM * 0.01, 'still too tall');
-  // (at 0.01 m/unit the room is 325 m above the lowest ground: the 330 m tower just does not fit)
+  // (at 0.005 m/unit the room is 297 m above the lowest ground: the 330 m tower does not fit)
   assert.ok(logs.some((m) => /scaled to/.test(m)));
   const big = syntheticScene(A, 0, 0, 0).scene; big.metersPerUnit = 0.0134;
   assert.equal(applyLandmarks(big, [A]).placements[0].s, 1);

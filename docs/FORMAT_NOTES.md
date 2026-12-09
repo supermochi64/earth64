@@ -43,7 +43,7 @@ so yaw 0 faces +z (south). Convert with `Math.round(yaw * 0x10000 / (2 * Math.PI
 **Extra top-level fields.** `plazas` (pedestrian areas, used for the spawn), `meta` (imagery zoom / source,
 elevation, OSM stats, attribution strings, `notes` for the user). C can ignore them.
 
-**generateRom opts from the page:** `{ name, music (SEQ id, 0 = default), cars (bool), coins (bool: coins + star), env: { name, music } }`
+**generateRom opts from the page:** `{ name, music (SEQ id from web/js/n64/music.js, 0 = the Earth 64 theme), cars (bool), coins (bool: coins + star), env: { name, music } }`
 (`env` duplicates name/music because web/js/n64/index.js reads `opts.env`; `coins` is not consumed by C yet).
 The page sets `scene.metersPerUnit` from the user's scale choice and empties `carSpots` when cars are off.
 onProgress may be called with `{ fraction, message }` (preferred), `(fraction, message)` or a string.
@@ -151,9 +151,13 @@ onProgress may be called with `{ fraction, message }` (preferred), `(fraction, m
   **Props** (props.js): lamps along drivable roads with sidewalks, benches along pedestrian streets; collision kind
   'prop' (poles: 4 walls; bench: a box). Chunks: `t_*` trees (lodFar 22), `p_*` props (lodFar 14).
 - G6 **Near ground (v3).** level.js `detail.groundHi` = `'lod'` (default) | `'only'` (tests) | `'off'`: every coarse
-  tile worth it (>= 12 % pavements / plazas / cobbles / grass / markings in it; pure carriageway tiles only with
-  `detail.hiAsphalt`) is cut into F x F sub-tiles, each a 64x32 CI4 texture with its own 16 colours (`ht_<i>_<j>_<a>_<b>`;
-  `detail.hiFmt: 'ci8'` = 48x32 CI8). F = 2 by default (texels ~0.06-0.08 m along x, 0.08-0.11 m along z on the
+  tile with land in it (water-only tiles only with `detail.hiWater`; `detail.hiAll: false` = the old rule, >= 12 %
+  pavements / plazas / cobbles / grass / markings) is cut into F x F sub-tiles, each a 48x32 CI8 texture with its own
+  256 colours (`ht_<i>_<j>_<a>_<b>`; `detail.hiFmt: 'ci4'` = 64x32 CI4, 16 colours, error-limited dither unless
+  `detail.hiDither: false`). Every land tile and CI8 since A-004: a hi tile next to a coarse one, or 16 colours per
+  sub-tile, drew a hard line along tile borders. Over `detail.hiBytes` (30 MB) the tiles go CI4 (own 16 colours,
+  dithered) and only past that the tiles most worth it come first; a world whose image does not fit gets coarser
+  tiles instead (index.js), so the near ground stays CI8 and whole. F = 2 by default (texels ~0.06-0.08 m along x, 0.08-0.11 m along z on the
   fixtures): at most `detail.hiTileBytes` (6200) of near texture per coarse tile, because the near pages must stream
   in time at car speed (stream_stress.sh hamburg: 0.6 % of frames with a near chunk waiting, longest 2; 64x48 or F = 3
   failed it). Other tiles reuse their coarse texture in the near chunk. Near chunks
@@ -312,7 +316,8 @@ onProgress may be called with `{ fraction, message }` (preferred), `(fraction, m
 - A12 HUD: the base adds its own glyphs for the HUD font's missing letters (V, J, Q, X, Z) and '/', so print_text
   can show "KM/H" (base/tools/hud_glyphs.py -> base/src/earth64/e64_glyphs.h).
 - A8 **The new RAM rule** (base.json `ramBudget`, `minPageCache`, `maxRomSize`): `totalSize + 48 * surfaceCount +
-  8 * cellNodes + minPageCache (1 MB) <= ramBudget (4.65 MB)`; the image must end inside the 64 MB ROM
+  8 * cellNodes + minPageCache (1 MB) <= ramBudget (4.65 MB)` (Dec 2026: ramBudget is worked out from the built base,
+  pool - 1,054,752, and a level's minPageCache is 768 KB; worlds keep 4.65 MB / 1 MB: engineering/page_cache.md); the image must end inside the 64 MB ROM
   (`BLOB_ROM + imageSize <= maxRomSize`), and no page may be bigger than the cache. Textures and geometry no longer
   count against RAM: look modules register textures as before (model.textures, `ctx.tex/texData`), the packer
   decides where they live. index.js `buildBlob` steps detail down only for collision/RAM-part/ROM overflows (it
@@ -467,7 +472,7 @@ onProgress may be called with `{ fraction, message }` (preferred), `(fraction, m
   outside the wall bands (roofs, extras) go to both versions. blob.js: G_CULLDL box tests in front of blocks of a
   chunk's triangles (`env.cullBlocks`), and every piece of a split chunk keeps the chunk's box (distance hand-over).
   Collision floors crossing the level border are cut at it instead of dropped. Cost model: docs/knowledge/engineering/perf.md.
-- W10 **Water round (rivers, canals, streams)**: SCENE gains `waterways` (OSM waterway lines, drawn downstream:
+- W10 **Water (rivers, canals, streams)**: SCENE gains `waterways` (OSM waterway lines, drawn downstream:
   `{ id, points, kind: river|stream|canal|ditch|drain|brook, width, name?, intermittent? }`) and `waterPoints`
   (`{ x, z, kind: waterfall|weir|dam|lock_gate|rapids, height? }`), from the vector tiles' `waterway` layer or the small
   Overpass query beside them (width tags); old scenes: `node tools/add_waterways.mjs DIR...` (adds only these two).
@@ -479,17 +484,26 @@ onProgress may be called with `{ fraction, message }` (preferred), `(fraction, m
   stock loader's array holds 20). Chunk kind `qd` appended (quay furniture + boats, near only). New materials use the
   `WATER` combiner, `env`, `lodFrac`, `scroll`, `shift1` (blob.js). docs/knowledge/engineering/water.md.
 
-## Map notes (radar + pause map round)
+## Map notes (radar + pause map)
 - M1 **The level's map (blob v3 header `0x8C u32 map`; 0x84/0x88 are the water's scrolls)**, web/js/n64/minimap.js `buildMap(scene, P, G, { T })` (index.js
   `buildBlob` calls it once per scene and puts it in `model.map`; `opts.map: false` / generate.mjs `--no-map` turn it off).
   `struct E64Map` (base e64.h, 0x48 bytes) in the RAM part: version 1, tile 32, step 31 (one texel overlap), flags (bit 0
-  labels), metersPerUnit (f32), border half sizes, two levels `{ f32 upt, minX, minZ (the centre of texel 0, units); u16 nx,
+  labels; bit 1 label x/z in steps of 4 units, set in worlds), metersPerUnit (f32), border half sizes, two levels `{ f32 upt, minX, minZ (the centre of texel 0, units); u16 nx,
   nz (tiles); u32 tiles }`, a 256-colour RGBA16 TLUT, `labels` + `labelCount` (`struct E64MapLabel`, 16 bytes: s16 x, z;
   u16 w, h; u8 rank; ...; u32 rom). Level 0 (<= 8 x 8 CI8 tiles of 32 x 32, <= 64 KB) is in the RAM part (segmented
   address); level 1 (twice the texels, <= 16 x 16 tiles, <= 256 KB) and the label strips (IA8, width a multiple of 8) follow
   the pages in the ROM image (offsets from the blob's start; `imageSize` includes them). Tiles are row-major, each 1024
   bytes, tile (i, j) = texels (31 i .. 31 i + 31, 31 j .. 31 j + 31). A map needs the 0x100 header: blob.js writes version
   3 whenever there is a map (PVS or not; pvs 0 is fine). Costs ~66 KB of the RAM budget (counted in `totalSize`).
+- M3 **Map version 2: a fine level (big levels, worlds)**. When level 1 is coarser than 1.3 x 105 units per texel,
+  buildMap paints a third level at 105 units per texel (about one texel per radar pixel while Mario stands; painted 2x2
+  supersampled, the same palette). `struct E64Map` grows to 0x60 bytes (`MAP_HEADER`): `0x48 struct E64MapLevel fine`
+  (its `tiles` a ROM offset from the blob's start), 0x5C pad; `version` is 2 then (1 otherwise, and the header is still
+  0x60 bytes: the base reads `fine` only when the version is 2). Its tiles follow the label strips in the ROM part
+  (16-aligned), so level 1 + the strips stay one range for the pause map. The base streams the fine tiles (and level 1's
+  for the radar at car speed) into tile caches: the radar's 40 KB is allocated before the page cache (counted in a world's
+  `worldRamUse` as `mapCache`, `map.cacheBytes`), the pause map's 112 KB is borrowed from the page cache with level 1.
+  A base older than this rejects a version-2 map (no radar): base and generator ship together.
 - M2 Old bases ignore 0x8C (reserved). A v3 blob without pages but with a map still gets a page cache (the pause map borrows
   from it). The bare test map (tests/base/make_test_blob.py) is version 3 with a map now.
 
@@ -513,3 +527,62 @@ onProgress may be called with `{ fraction, message }` (preferred), `(fraction, m
   category / city / country / heightM / fits1to1 into the manifest entries and lints the SPEC against the record
   (`--todo` lists the records without a model). Too-tall models are scaled down uniformly at placement
   (placement `s`, a generation warning).
+
+## Life notes (people, traffic, birds: Dec 2026)
+- LF1 **Header 0x94 `u32 life`** (blob v3 and v4; 0 = no life) = seg addr of `struct E64Life` in the RAM part (e64.h,
+  0x18 bytes): `u16 version (1), u8 nx, nz, u32 maxBytes, u32 blocks, u8 people, u8 cars, u8 birds, u8 flags, u8 folk, u8
+  warmth, u16 pad, u32 reserved`. `folk` (0x10): the people's region, their skin and hair mixes (base/tools/life_model.py
+  FOLKS: 0 mixed, 1 europe, 2 north america, 3 latin america, 4 east asia, 5 south asia, 6 southeast asia, 7 middle east,
+  8 africa, 9 oceania; life.js from climate.js's country); `warmth` (0x11): 0 temperate, 1 hot (shorts, dresses, fewer
+  umbrellas), 2 cold (coats, tights). Both were reserved (0) before: old blobs get the mixed, temperate look. `blocks` = seg addr of `u32 [nz * nx][2]`: per block its ROM offset from the blob's start (16-aligned,
+  0 = none) and size. A level has one block (`nx = nz = 1`, level coordinates); a world one per region (the region
+  grid's `nx, nz`, region-local coordinates like its collision block, index `j * nx + i`). `people` / `cars`: caps (0 =
+  the base's defaults, 14 and 3); `flags` bit 0: no driving cars. The blocks follow everything else in the ROM image
+  (after the map's ROM part); `imageSize` includes them. Old blobs: v1/v2 headers are 0x80 bytes (the base reads 0x94
+  only from v3 on), and v3/v4 blobs older than the life block have 0 there (reserved3): no life, nothing else changes. A blob
+  with life is always given a v3 header (blob.js), which old bases read fine (they ignore 0x94).
+- LF2 **A block**: `struct E64LifeBlockHead { u16 wayCount, spotCount; u32 pad[3]; }` (16 bytes), `struct E64Way
+  [wayCount]` (16 bytes: `s16 x0, z0, x1, z1, y0, y1; u8 flags, lane, side, spread`), `struct E64Spot [spotCount]`
+  (8 bytes: `s16 x, y, z; u8 kind, yaw`), padding to 16. Way flags: 1 drive (both ways, a lane `lane * 8` units right
+  of the centre line), 2 one way (0 -> 1), 4 / 8 sidewalk on the left / right at `side * 8` units (the base supports
+  them; life.js writes separate walking lines instead), 16 walk the line itself (strays up to `spread * 8` units), 32
+  calm (parks, pedestrian areas, plazas: people dawdle). **Ways join where their ends are equal** (the base joins
+  ends within 40 units, compared in the frame, so ends in neighbouring regions join too): life.js makes every
+  junction an exact shared point (OSM vertices for the driving lines, snapped tees and connectors for walking).
+  **Heights**: `y0` / `y1` and a spot's `y` are the *ground* (life.js `groundY`): the base looks for the floor from
+  80 units above the path's height down to 200 below it (e64_life.c `floor_at`) and people stand on what it finds; a
+  floor more than 80 above the path (a roof, a terrace, a landmark's top) is never taken. **Placement** (life.js, since
+  the crowd update): walking ways, benches, chat and pigeon places only in built-up places (`townMask`: within 60 m
+  at least 6 buildings and 40 m of public street -- residential, living_street, unclassified, tertiary .. trunk,
+  pedestrian; service lanes, tracks and paths alone are no town), never over a raised floor (a collision floor
+  0.4 m - max(2.2 m, 140 units) above the ground: roofs, terraces, landmark platforms, benches), never in a building
+  or a landmark footprint; benches and chat places at least max(2.5 m, 180 units) apart. `checkLife` checks a result
+  against all of it (level.js logs `warning: life check: ...`).
+  Spot kinds: 1 bench (a sitter looks along `yaw`, SM64 yaw >> 8; the bench's middle), 2 pigeons, 3 water (its
+  surface `y`: gulls circle above), 4 a chat place. A level block holds at most 3600 ways (`LIFE_LEVEL_WAYS`), a region
+  1400, spots 255; the base ignores blocks over 64 KB.
+- LF3 **RAM**: the base allocates `maxBytes` (a level) or `9 * maxBytes` (a world: the 3x3 around the frame, DMA'd as
+  the frame moves) from the main pool at load, before the page cache. blob.js counts it: a level's `ramUse` +
+  `maxBytes`, a world's `worldRamUse` + `9 * lifeMaxBytes`.
+- LF4 **The base** (e64_life.c): people and birds are not objects (one GEO_ASM list per layer: LAYER_OPAQUE the bodies,
+  LAYER_TRANSPARENT_DECAL the shadows); driving cars are objects (`bhvE64Traffic`, the drivable car's model, paint
+  from the paints the level prepared, wheels turned by `oE64TrafficSpin`, Mario can stand on them) at most
+  `LIFE_MAX_CARS` (5). Worlds: people, birds and cars shift with the frame (`e64_life_shift` from shift_world); a recentre drops them
+  all. `gE64Life` (e64.h `struct E64LifeState`) exports the counters for tests (tests/n64/emu/life_look.py) and, since
+  the crowd update, `peopleAt` / `personSize` / `maxPeople` (0x78: the people's array, tests/n64/emu/life_jitter.py
+  reads x/y/z at 24/28/32, mode at 0, the drawn model `lod` at 10: 0 near, 1 far, 2 not drawn), `apart` (0x80, pairs
+  that stepped apart) and `lodSwaps` (0x84). The life code
+  (e64_life.o) links into the engine segment (sm64.ld.patch, beside e64_plane / e64_cworld), outside the 1 MB main
+  segment IPL3 copies.
+- LF5 **Hits** (`base/src/earth64/e64_life.h`, the weapons call it; level units, Mario's frame):
+  `s32 e64_life_hit_sphere(x, y, z, r, s16 dirYaw, s32 kind)` hits every townsperson whose body (a vertical segment 22
+  to 142 x scale, radius 24 x scale x wide) is within r; returns how many. `s32 e64_life_hit_ray(ox, oy, oz, dx, dy,
+  dz, range, width, kind, f32 *hitOut)` hits the first body the ray passes within width of, up to range (d need not
+  be unit; walls are the caller's: range = the distance to the wall); returns 1 and writes the entry point to hitOut.
+  `E64_HIT_KATANA` 1 (kills), `E64_HIT_SHOTGUN` 2 (a pellet: two thirds of a life), `E64_HIT_PUNCH` 3 (a third; the
+  life finds Mario's own punches and kicks itself from `MARIO_PUNCHING | KICKING | TRIPPING`, 12-frame cooldown per
+  person, so a second call for the same punch does nothing). Children are never hit. Every ray call frightens the
+  people within 1500 of the shooter. Struct Person is 168 bytes since (mode 6 hurt, 7 running, 8 dead), the array
+  24 slots (18 living, 5 bodies, 1 fading). gE64Life 0x88..0xD8: hits, kills, bodies, fleeing, blood, and a test
+  hook `req` (1 sphere, 2 ray: reqP 0xA0, reqD 0xAC, reqR 0xB8, reqW 0xBC, reqYaw 0xC0, reqKind 0xC4 -> reqResult
+  0xC8, reqHit 0xCC; tests/n64/emu/life_hits.py).

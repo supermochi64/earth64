@@ -1,7 +1,7 @@
 # Kazakhstan (KZ)
 
 Shared basics: `regions/post_soviet.md`, `regions/central_asia.md`, `regions/europe_vienna_signs.md`.
- = general field knowledge not spelled out by a listed source.
+Some details are general field knowledge not spelled out by a listed source.
 
 ## 1. Languages and scripts on the street
 

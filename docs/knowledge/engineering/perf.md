@@ -134,3 +134,76 @@ LOD and sphere tests, mostly cache misses). Two fixes:
   29.9 fps (30.4 ms RSP, the view alone is near the limit); cards x0.1 only 24.2; near/mid LOD radius no change;
   crowns not overlapping at all 26.8. The cost is the crown right at the camera (screen-filling alpha cards),
   not the number of triangles -- a fix needs a camera / crown rule, not a tree budget.
+
+## 2026-12-07: the plane high up, and the near pass's CPU (ares, Midtown 1:1 world)
+
+Details and the per-altitude table: plane.md "Frame rate high up". What applies beyond the plane:
+
+- **cull_chunks was ~13 ms of CPU on the ground** in a world (25 draw slots, ~2100 chunks, ~1800 pages), measured
+  with osGetCount spans (`gE64CullTicks`): 3.4 ms only to count the chunks per layer (a walk over every slot's chunk
+  table each frame, cache misses at 24-byte stride), 1.5-2 ms in the prefetch's walk over every page box. Both now come
+  from per-slot data made when the region arrives (`slot_info`): 13.3 -> 8.7 ms, ground CPU 28.0 -> 26.2 ms.
+- **The cost model holds high up**: what the RSP pays for is the window's far tiers (bf, gf) once the camera sees all
+  of it. Per-kind skips (bf, b, gf, lmm) at 150 / 250 / 400 m: bf 7 / 10 / 18 ms, gf ~3 / 5 / 10 ms. Non-chunk RSP is
+  13.4 ms on the ground, 15-18 ms in the plane (the plane model 2.1 ms, Mario 1.3, the radar ~0).
+- **Sphere vs box frustum tests**: a box test (p-vertex on 4 planes) after the sphere culled 15-20 % more chunks at
+  altitude, all of them off screen: the RSP time did not move (their CULLDL blocks and off-screen triangles were
+  nearly free already), the CPU rose 1.3-5 ms (VR4300 FPU latency: ~2-3 us per extra test in ares). Not taken.
+- **Measuring in motion**: `ares_plane_high.py` flies on and sleeps in wall time, so the places measured move with
+  the host's load; for A/B hold the plane over one spot (re-place it every ~0.45 s in world units: frame units move
+  at a rebase) and switch the code paths at run time (`gE64CullOff`). Fast GDB reconnects (every 0.25 s) sometimes
+  killed ares; ~2 a second was fine.
+- PC sampling through ares' GDB stub is biased (it stops at the recompiler's block boundaries): the prefetch loop
+  looked like ~8 ms (measured 1.5-2), the layer count walk looked small (measured 3.4 ms). Time spans settle it.
+
+## 2026-12-09: the dense Manhattan street views (ares, Midtown 1:1 world)
+
+The NYC world ROM (`generate.mjs --scene out/scenes/manhattan_midtown --world --mpu 0.01`) ran at ~20 fps at the
+spawn in ares. Views: `tests/n64/emu/nyc_world_views.json` (the spawn looking 4 ways + 4 street views, teleported in
+world units); `tests/n64/emu/ares_fps.py` world mode reads the profiler, the cull / floor counters and the objects in
+view, and switches code paths at run time (`E64_VARIANTS="name:SYM[+OFF][/W]=I,..."`). A/B runs: keep a copy of each base build, splice the same NYC
+blob onto each and measure.
+
+Where the time went (before): **CPU 34-37 ms at the spawn** (render 25-28: the cull 10-12, objects 10-12 of which
+shadows 6-8 -- each shadow's find_floor calls scan whole unsorted cell lists, 45-77 floors per 1024 cell, ~100 us a
+call in ares); the street views were RSP-bound (36-41 ms).
+
+Result (ares on a loaded desktop, the 8 views): **21.7 / 19.8 fps mean / min before -> 29.6 / 28.5 after**
+(per view: emulator-compat.md). GLideN64 stays at 30.0 / 30.0; the temple tour is unchanged.
+
+| change | where | effect |
+|---|---|---|
+| find_floor memo: a 128-entry hash of (x, y, z) -> floor + height for static surfaces, valid while `gE64StaticGen` is unchanged (bumped by every static surface add / clear, world grid add / clear / dying node unlinked, and every rebase shift) | surface_collision.c / surface_load.c patches, e64_world.c | shadows, Mario and objects ask the same points every frame: spawn CPU 35 -> 27 ms |
+| shadow trig: cosf / sinf of the tilt and the down angle only when their inputs change (bit-identical) | shadow.c patch | ~0.5-1 ms CPU |
+| draw slots culled whole by their box (behind the eye, beyond the fog, outside a side) before their ~30 group tests | e64_level.c `slot_outside` (`gE64CullOff` 4096 off) | cull 11 -> 9 ms CPU |
+| **world PVS** (v4 worlds): per region 8 x 8 cells, which chunks of the 5 x 5 window each can see (the level PVS's horizon test over the roofs and terrain, pvs.js computeWorldPvs; ROM format in WORLD_STREAMING.md) | pvs.js, blob.js, e64_level.c `wpvs_row` (`gE64CullOff` 8192 off) | 30 % of the window's chunks seen on average; drawn chunks 113-122 -> 53-93; RSP -2..-7 ms; 387 KB ROM, 2.6 KB RAM, ~15 s of generation |
+| far pass: each skyline group's box (read from its display list's vertices at load) and each far region box list (its region, ground to the tile's top) tested against the view's sides before drawing | e64_cworld.c `sky_boxes` / `box_outside` (`gE64CW.dbg` 16 off) | street views -1..-1.6 ms RSP (5 of 8-9 groups and box lists are out of view) |
+| far pass near plane: what is nearer than the nearest region the near pass leaves undrawn (outside the window, a slot not loaded or empty) and than the near pass's complete-fog depth, / 1.3 (a view point at depth z lies within 1.3 z), is drawn over after the z clear anyway: the far projection starts there | e64_cworld.c `far_near_dist` (`gE64CW.dbg` 32 off) | the far tile's ground triangles under the window are rejected instead of drawn |
+| far pass guard band: the far list sets E64_CLIP_RATIO itself -- it runs in the background node before the near pass's fog_setup, under init_rsp's FRUSTRATIO_1, so every far tile triangle and skyline tower crossing a screen edge was clipped by the RSP | e64_cworld.c `e64_cw_far` (`gE64CW.dbg` 64 off) | views 4 / 6 (along a street, the skyline at its end): RSP -2.5..-4 ms, 26-27 -> 29-30 fps; with it the far pass's skyline + box lists cost ~0 (all off: no change) |
+| car mid model 14-26 m: quadric edge collapse of the full car (body + standing wheels, 1172 -> 560 triangles; the 12-triangle parts -- seats, the windscreen frame, mirrors, bumpers -- kept whole; colour steps > 36 and open edges held by extra planes), painted faces in their own list so a paint copies only those (~4 KB a paint) | base/tools/car_mid.py -> model/car_mid.inc.c, e64_car.c (`gE64CarMid`) | the full car at 15-26 m cost ~1-2 ms; check renders `car_mid.py --check PREFIX [--blue]` |
+| the full car body re-batched (same triangles, greedy batches): 1030 -> 969 vertices loaded | base/tools/car_batch.py | lossless, ~0.05 ms a near car, 1 KB a paint |
+
+Measuring traps found:
+- **An idle Mario falls asleep** after ~10 s and SM64 narrows the view to 30 degrees: views measured later in a run
+  looked cheaper (variant runs "showed" 8 ms savings from tiny kinds). ares_fps now keeps him at the start of his idle
+  (`awake`) in every wait and sample.
+- ares_fps took the variant's screenshot after restoring the pokes: it now shoots before.
+- Fast GDB reconnects under load still reset ares now and then (`ConnectionResetError`): rerun.
+- **The order of the views matters**: each teleport leaves the window streaming; a view measured after another one sees
+  other slots loaded (slotsCulled 10 vs 15, drawn chunks 24-94 for the same camera). Only compare runs over the same
+  view list (ares_ab.sh with the same E64_VIEWS); variants alternate inside one run (base, X, base2, X2).
+- With the box shared (load 30-40) one run of a view scatters by +-1.5 ms RSP: repeat and compare means.
+- `rdp` (RDP_COMPLETE - queued) equals `rsp` to 0.02 ms in ares: the time is the RSP's (geometry), not fill. The SM64
+  panorama (texture rectangles) cost only ~0.5 ms in the street views (a plain gradient instead: -0.5); cutting it
+  under the street's horizon was tried and dropped (not worth the code).
+
+What is left (measured per part with run-time switches, after this round):
+- **audio ~4.5 ms** of the gfx task's time in every view: the level music plays 11-13 notes (bank 37/38, reverb on),
+  two audio tasks per 30 fps frame interrupt the graphics task. Two notes sit at volume 1/1 and 1/256 (inaudible).
+- **the far pass**: ~0 after the guard band (skyline and far box lists off: no change in views 4 / 6). Its ~3 ms
+  in the street views was RSP clipping: the far list ran before fog_setup under init_rsp's FRUSTRATIO_1.
+  Tried and dropped: a world PVS "ring" (per cell, which regions just outside the window it can see; the others'
+  skyline groups and box lists made no-ops after the cull: 58 % of the ring seen, +3 KB ROM). In the borderline
+  views every far draw left after the view cull was a seen one (5 of 5), so it saved nothing measurable.
+- visible chunks ~21 ms spread over every kind (h 3-4, b + parked cars 3-5, bf 2-6, gf ~3, pk ~0-4, ground g 2).
+- a full car within 14 m ~1.5-2.5 ms each (the one Mario walks past).

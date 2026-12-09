@@ -1,7 +1,7 @@
 # Greenland (GL)
 
 Shared Nordic basics are in `regions/nordic.md`; Danish practice in `countries/DK.md`. This compact page holds what
-is Greenlandic. = general field knowledge, not spelled out by a source below.
+is Greenlandic. Some details are general field knowledge, not spelled out by a source below.
 
 ## 1. Languages and scripts on the street
 

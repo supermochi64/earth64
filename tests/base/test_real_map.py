@@ -16,7 +16,7 @@ os.makedirs(out, exist_ok=True)
 res = E.Result("real map")
 
 data = open(rom, "rb").read()
-B = 0x01000000
+B = next((a for a in (0x00A80000, 0x00A20000, 0x00A00000, 0x00900000, 0x00800000) if data[a:a + 4] == b"E64L"), 0x01000000)  # (16 MB in ROMs before Dec 2026)
 hdr = data[B:B + 0x80]
 assert hdr[:4] == b"E64L", "no blob in this ROM"
 total, chunk_tab, nchunks, col, nsurf, objs, nobj = struct.unpack(">IIIIIII", hdr[8:0x24])

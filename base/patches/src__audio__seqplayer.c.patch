@@ -1,0 +1,57 @@
+diff --git a/src/audio/seqplayer.c b/src/audio/seqplayer.c
+index b65fa60..6202d3c 100644
+--- a/src/audio/seqplayer.c
++++ b/src/audio/seqplayer.c
+@@ -6,6 +6,7 @@
+ #include "heap.h"
+ #include "load.h"
+ #include "seqplayer.h"
++#include "earth64/e64_voice.h"
+ 
+ #define PORTAMENTO_IS_SPECIAL(x) ((x).mode & 0x80)
+ #define PORTAMENTO_MODE(x) ((x).mode & ~0x80)
+@@ -1438,7 +1439,8 @@ u8 get_instrument(struct SequenceChannel *seqChannel, u8 instId, struct Instrume
+         }
+     }
+ 
+-    if (((uintptr_t) gBankLoadedPool.persistent.pool.start <= (uintptr_t) inst
++    if (e64_voice_owns(inst) // (Earth 64: a character's voice bank lives outside the pools, e64_voice.c)
++        || ((uintptr_t) gBankLoadedPool.persistent.pool.start <= (uintptr_t) inst
+          && (uintptr_t) inst <= (uintptr_t)(gBankLoadedPool.persistent.pool.start
+                     + gBankLoadedPool.persistent.pool.size))
+         || ((uintptr_t) gBankLoadedPool.temporary.pool.start <= (uintptr_t) inst
+@@ -1834,6 +1836,13 @@ void sequence_channel_process_script(struct SequenceChannel *seqChannel) {
+ 
+                     case 0xc6: // chan_setbank; switch bank within set
+                         cmd = m64_read_u8(state);
++                        // Earth 64: the voice bank of who plays (src/earth64/e64_voice.c)
++                        if (cmd == E64_VOICE_BANK_MARK) {
++                            if (e64_voice_bank() >= 0) {
++                                seqChannel->bankId = e64_voice_bank();
++                            }
++                            break;
++                        }
+                         // Switch to the temp's (0-indexed) bank in this sequence's
+                         // bank set. Note that in the binary format (not in the JSON!)
+                         // the banks are listed backwards, so we counts from the back.
+@@ -2737,6 +2746,7 @@ void sequence_player_process_sequence(struct SequencePlayer *seqPlayer) {
+ // This runs 240 times per second.
+ void process_sequences(UNUSED s32 iterationsRemaining) {
+     s32 i;
++    e64_voice_audio_tick(); // (Earth 64: the character's voice bank, src/earth64/e64_voice.c)
+     for (i = 0; i < SEQUENCE_PLAYERS; i++) {
+         if (gSequencePlayers[i].enabled == TRUE) {
+ #if defined(VERSION_EU) || defined(VERSION_SH) || defined(VERSION_CN)
+@@ -2810,11 +2820,7 @@ void init_sequence_players(void) {
+         // @bug Size of wrong array. Zeroes out second half of gSequenceChannels[0],
+         // all of gSequenceChannels[1..31], and part of gSequenceLayers[0].
+         // However, this is only called at startup, so it's harmless.
+-#ifdef AVOID_UB
+-#define LAYERS_SIZE LAYERS_MAX
+-#else
+-#define LAYERS_SIZE ARRAY_COUNT(gSequenceLayers)
+-#endif
++#define LAYERS_SIZE LAYERS_MAX // (Earth 64: the bug fixed -- with more channels and layers it wrote past the array)
+         for (j = 0; j < LAYERS_SIZE; j++) {
+             gSequenceChannels[i].layers[j] = NULL;
+         }

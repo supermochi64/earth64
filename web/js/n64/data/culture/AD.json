@@ -7,7 +7,7 @@
     { "code": "pt", "name": "Portuguese", "script": "Latn", "dir": "ltr", "role": "secondary" }
   ],
   "regions": [
-    { "name": "Andorra la Vella and Escaldes-Engordany", "bbox": [1.5, 42.5, 1.56, 42.52], "languages": ["ca", "es", "fr"], "bilingual": "none", "notes": "dense duty-free shopping streets (Avinguda Meritxell, Avinguda Carlemany), observed" },
+    { "name": "Andorra la Vella and Escaldes-Engordany", "bbox": [1.5, 42.5, 1.56, 42.52], "languages": ["ca", "es", "fr"], "bilingual": "none", "notes": "dense duty-free shopping streets (Avinguda Meritxell, Avinguda Carlemany)" },
     { "name": "Pas de la Casa", "bbox": [1.72, 42.53, 1.74, 42.55], "languages": ["ca", "fr", "es"], "bilingual": "none", "notes": "ski resort at the French border, many French-language shop signs" }
   ],
   "bilingual": "none",

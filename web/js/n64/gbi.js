@@ -73,6 +73,8 @@ export const COMBINE = {
   // shade colour, alpha from the primitive colour (water)
   SHADE_PA: combineLERP(['0', '0', '0', 'SHADE'], ['0', '0', '0', 'PRIMITIVE'], ['0', '0', '0', 'SHADE'], ['0', '0', '0', 'PRIMITIVE']),
   SHADE_PA_FOG: combineLERP(['0', '0', '0', 'SHADE'], ['0', '0', '0', 'PRIMITIVE'], ...PASS),
+  // texture * primitive colour (the shade's colour unused: e.g. far roofs that share their vertices with walls)
+  TEX_PRIM_FOG: combineLERP(['TEXEL0', '0', 'PRIMITIVE', '0'], ['0', '0', '0', 'PRIMITIVE'], ...PASS),
   // ground with a detail texture (2-cycle): cycle 1 = TEXEL0 + (TEXEL1 - ENV) * TEXEL0_ALPHA (the tile's
   // texels with alpha get the fine detail pattern of tile 1, signed around the env grey), cycle 2 = * SHADE
   TEX_DETAIL_FOG: combineLERP(['TEXEL1', 'ENVIRONMENT', 'TEXEL0_ALPHA', 'TEXEL0'], ['0', '0', '0', 'SHADE'], ['COMBINED', '0', 'SHADE', '0'], ['0', '0', '0', 'COMBINED']),

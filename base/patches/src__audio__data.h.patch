@@ -1,0 +1,18 @@
+diff --git a/src/audio/data.h b/src/audio/data.h
+index 26672d1..f8f93fe 100644
+--- a/src/audio/data.h
++++ b/src/audio/data.h
+@@ -140,8 +140,11 @@ extern OSMesgQueue *D_SH_80350FA8;
+ #define AUDIO_INIT_POOL_SIZE 0x2c00
+ #else
+ #define UNUSED_COUNT_80333EE8 16
+-#define AUDIO_HEAP_SIZE 0x31150
+-#define AUDIO_INIT_POOL_SIZE 0x2500
++#define AUDIO_HEAP_SIZE (0x31150 + 0x2E00 + 0x100 + 0xC00) // Earth 64: the persistent pools' growth (data.c), the init pool's
++// Earth 64: the init pool holds the AI buffers (3 x 0xA00) and the sequence, ctl and tbl headers, which grow with
++// every sequence: 0x2500 is full at 37 sequences (the temple's music has 41; audio_init's soundAlloc returned NULL and
++// the game hung before its first frame). +0x100 = room for 32 more.
++#define AUDIO_INIT_POOL_SIZE (0x2500 + 0x100)
+ #endif
+ 
+ #if defined(VERSION_SH) || defined(VERSION_CN)

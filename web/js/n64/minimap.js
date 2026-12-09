@@ -16,12 +16,16 @@ import { pointInRing } from './geom.js';
 
 export const MAP_TILE = 32;      // texels per tile edge
 export const MAP_STEP = 31;      // new texels per tile (one texel overlap, so bilinear filtering never sees a seam)
-export const MAP_VERSION = 1;
-export const MAP_HEADER = 0x48;  // struct E64Map (base/src/earth64/e64.h)
+export const MAP_VERSION = 1;    // 2: with the fine level (struct E64Map.fine)
+export const MAP_HEADER = 0x60;  // struct E64Map (base/src/earth64/e64.h)
+// the fine level's texel (world units): about one texel per radar pixel while Mario stands (e64_map.c R_WALK / RAD_HW)
+export const MAP_FINE_UPT = 105;
+// the base's radar tile cache in RAM when the map has a fine level (e64_map.c RADAR_CACHE tiles + its tables)
+export const MAP_FINE_CACHE = 40 * 1024 + 512;
 export const MAP_LABEL = 16;     // struct E64MapLabel
 
 // ---- the look: a dark slate map (reads well over the bright 3D world, the blips pop on it) ----------------------
-const C = {
+export const C = {
   void: [24, 30, 38],          // outside the level
   edge: [96, 110, 122],        // the level's border line
   land: [58, 66, 72],          // ground nothing else claims
@@ -71,7 +75,7 @@ const ROADS = [
   [/^pedestrian$/, { fill: C.roadPed, min: 1.5, casing: 0.35, z: 0.5 }],
   [/^(footway|path|cycleway|steps|track|corridor|bridleway)$/, { fill: C.path, min: 0.75, casing: 0, z: 0, thin: true, maxW: 1.1 }],
 ];
-const roadStyle = (kind) => { for (const [re, st] of ROADS) if (re.test(kind || '')) return st; return null; };
+export const roadStyle = (kind) => { for (const [re, st] of ROADS) if (re.test(kind || '')) return st; return null; };
 
 // the ground material (ground.js MAT) -> base colour
 function matColor(m) {
@@ -98,7 +102,7 @@ const COLORS = [C.void, C.water, C.land, C.paved, C.ped, C.plaza, C.park, C.lawn
 const isGreen = (m) => m === MAT.GRASS || m === MAT.LAWN || m === MAT.FOREST || m === MAT.CANOPY || m === MAT.WETLAND;
 
 // ---- a supersampled RGB canvas over one map level ----------------------------------------------------------------
-class Canvas {
+export class Canvas {
   constructor(tw, th, ss, minX, minZ, upt) {
     this.tw = tw; this.th = th; this.ss = ss; this.w = tw * ss; this.h = th * ss;
     this.minX = minX; this.minZ = minZ; this.upt = upt;
@@ -165,7 +169,7 @@ class Canvas {
 }
 
 // chamfer distance (pixels) to the nearest pixel where mask == 0, for mask == 1 pixels (capped)
-function distanceIn(mask, w, h, cap = 64) {
+export function distanceIn(mask, w, h, cap = 64) {
   const d = new Float32Array(w * h);
   for (let p = 0; p < w * h; p++) d[p] = mask[p] ? cap : 0;
   const D1 = 1, D2 = Math.SQRT2;
@@ -186,8 +190,8 @@ function distanceIn(mask, w, h, cap = 64) {
   return d;
 }
 
-const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
-const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
+export const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+export const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 
 // one level painted: (scene, P, G) -> Canvas
 function paintLevel(L, scene, P, G, ctx) {
@@ -347,7 +351,10 @@ function paintLevel(L, scene, P, G, ctx) {
     }
     for (const o of tier) {
       const pts = ptsU(o.r), w = wPx(o);
-      if (o.st.thin) {
+      if (o.st.thin && upt * P.mpu * 2.2 < 4) {
+        // (a fine level, ~1 m a texel: dashes of a few texels read as stipple along every sidewalk: a soft solid line)
+        cv.stroke(pts, w, (p) => cv.set(p, o.st.fill, o.r.kind === 'steps' ? 0.7 : 0.5));
+      } else if (o.st.thin) {
         // paths: a dashed light line (steps: short dashes)
         const dash = (o.r.kind === 'steps' ? 0.7 : 2.2) * pxPerTexel, gap = (o.r.kind === 'steps' ? 0.6 : 1.1) * pxPerTexel;
         const lens = [0];
@@ -409,7 +416,7 @@ function paintLevel(L, scene, P, G, ctx) {
 }
 
 // ---- palette: RGB555 histogram -> median cut to 256 colours (+ a couple of k-means passes) --------------------------
-function makePalette(images, size = 256) {
+export function makePalette(images, size = 256) {
   const hist = new Map();
   for (const img of images) for (let p = 0; p < img.length; p += 3) {
     const k = ((img[p] >> 3) << 10) | ((img[p + 1] >> 3) << 5) | (img[p + 2] >> 3);
@@ -533,12 +540,22 @@ function labelImage(T, text, em) {
 // ---- the map ----------------------------------------------------------------------------------------------------
 // scene: the compiled scene (compileLevel's, island included); P: prepScene's; G: ground.js composeGround's (or null);
 // T: the signs' text engine (or null: no labels)
-export function buildMap(scene, P, G, { T = null, tiles0 = 8, ss0 = 4, ss1 = 3, labels = true, log = () => {} } = {}) {
+export function buildMap(scene, P, G, { T = null, tiles0 = 8, ss0 = 4, ss1 = 3, labels = true, fine = true, log = () => {} } = {}) {
   const t0 = Date.now();
   const W = P.W, H = P.H;
   const upt0 = Math.max(W, H) / (tiles0 * MAP_STEP);
   const levels = [];
   for (const [upt, ss] of [[upt0, ss0], [upt0 / 2, ss1]]) {
+    const nx = Math.max(1, Math.ceil(W / (MAP_STEP * upt) - 1e-6)), nz = Math.max(1, Math.ceil(H / (MAP_STEP * upt) - 1e-6));
+    const tw = nx * MAP_STEP + 1, th = nz * MAP_STEP + 1;
+    const L = { upt, ss, nx, nz, tw, th, minX: -(nx * MAP_STEP * upt) / 2, minZ: -(nz * MAP_STEP * upt) / 2 };
+    L.rgb = paintLevel(L, scene, P, G, {}).down();
+    levels.push(L);
+  }
+  // a big level (a world): the radar would magnify level 0 four times and more; a third level at about one texel
+  // per radar pixel, kept in ROM, streamed tile by tile around Mario (e64_map.c tile caches)
+  if (fine && levels[1].upt > 1.3 * MAP_FINE_UPT) {
+    const upt = MAP_FINE_UPT, ss = 2;
     const nx = Math.max(1, Math.ceil(W / (MAP_STEP * upt) - 1e-6)), nz = Math.max(1, Math.ceil(H / (MAP_STEP * upt) - 1e-6));
     const tw = nx * MAP_STEP + 1, th = nz * MAP_STEP + 1;
     const L = { upt, ss, nx, nz, tw, th, minX: -(nx * MAP_STEP * upt) / 2, minZ: -(nz * MAP_STEP * upt) / 2 };
@@ -561,7 +578,7 @@ export function buildMap(scene, P, G, { T = null, tiles0 = 8, ss0 = 4, ss1 = 3, 
   }
   const lab = labels ? makeLabels(scene, P, T) : [];
   const ramBytes = MAP_HEADER + 512 + levels[0].tiles.length + MAP_LABEL * lab.length;
-  const map = { levels, pal, tlut, labels: lab, ramBytes, mpu: P.mpu, border: [Math.floor(W / 2), Math.floor(H / 2)], stats: { colors, ms: Date.now() - t0 } };
+  const map = { levels, pal, tlut, labels: lab, ramBytes, cacheBytes: levels.length > 2 ? MAP_FINE_CACHE : 0, mpu: P.mpu, border: [Math.floor(W / 2), Math.floor(H / 2)], stats: { colors, ms: Date.now() - t0 } };
   log(`map: ${levels.map((L) => `${L.nx}x${L.nz} tiles (${(L.upt * P.mpu).toFixed(2)} m/texel)`).join(' + ')}, ${colors} colours -> 256, ${lab.length} street labels, ${map.stats.ms} ms`);
   return map;
 }
@@ -591,11 +608,11 @@ export function emitMapRam(s, map) {
   const dv = s.dv;
   // (DataView of the current buffer: s.grow may replace it, so all puts happen after the last growth)
   const f32 = (o, v) => s.dv.setFloat32(at + o, v);
-  s.put16(at + 0x00, MAP_VERSION); s.put16(at + 0x02, MAP_TILE); s.put16(at + 0x04, MAP_STEP); s.put16(at + 0x06, map.labels.length ? 1 : 0);
+  s.put16(at + 0x00, map.levels.length > 2 ? 2 : MAP_VERSION); s.put16(at + 0x02, MAP_TILE); s.put16(at + 0x04, MAP_STEP); s.put16(at + 0x06, (map.labels.length ? 1 : 0) | (map.labelShift ? 2 : 0));
   f32(0x08, map.mpu);
   s.put16(at + 0x0C, map.border[0]); s.put16(at + 0x0E, map.border[1]);
   map.levels.forEach((L, i) => {
-    const o = 0x10 + i * 20;
+    const o = i < 2 ? 0x10 + i * 20 : 0x48;  // (level 2: struct E64Map.fine)
     f32(o, L.upt); f32(o + 4, L.minX); f32(o + 8, L.minZ);
     s.put16(at + o + 12, L.nx); s.put16(at + o + 14, L.nz);
   });
@@ -613,12 +630,22 @@ export function emitMapRam(s, map) {
       const pad = o - (romOffset + parts.reduce((a, b) => a + b.length, 0));
       if (pad) parts.push(new Uint8Array(pad));
       const e = labAt + i * MAP_LABEL;
-      s.put16(e, lb.x); s.put16(e + 2, lb.z); s.put16(e + 4, lb.w); s.put16(e + 6, lb.h);
+      const q = map.labelShift ? 4 : 1; // (a world's labels: steps of 4 units, flags bit 1)
+      s.put16(e, Math.round(lb.x / q)); s.put16(e + 2, Math.round(lb.z / q)); s.put16(e + 4, lb.w); s.put16(e + 6, lb.h);
       s.buf[e + 8] = Math.min(255, Math.max(0, Math.round(lb.rank * 10))); s.buf[e + 9] = 0; s.put16(e + 10, 0);
       s.put32(e + 12, o);
       parts.push(lb.ia);
       o += lb.ia.length;
     });
+    // the fine level's tiles after the strips (load_detail reads level 1 + the strips as one range)
+    if (map.levels[2]) {
+      o = (o + 15) & ~15;
+      const pad = o - (romOffset + parts.reduce((a, b) => a + b.length, 0));
+      if (pad) parts.push(new Uint8Array(pad));
+      s.put32(at + 0x48 + 16, o);
+      parts.push(map.levels[2].tiles);
+      o += map.levels[2].tiles.length;
+    }
     const total = parts.reduce((a, b) => a + b.length, 0);
     const out = new Uint8Array((total + 15) & ~15);
     let k = 0;

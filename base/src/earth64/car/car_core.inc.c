@@ -164,7 +164,7 @@ static f32 floor_at(f32 x, f32 y, f32 z, struct Surface **surf) {
     f32 h = find_floor(x, y + CAR_STEP_UP, z, surf);
 
     if (*surf == NULL) {
-        return -20000.0f;
+        return FLOOR_LOWER_LIMIT; // (no floor: far below any ground, which may lie as low as -28000)
     }
     return h;
 }
@@ -272,8 +272,10 @@ static void car_crash(f32 strength, f32 nx, f32 nz) {
 
     CAR_STATE.crashes++;
     CAR_STATE.crashTimer = 12;
-    play_sound(SOUND_ACTION_BONK, m->marioObj->header.gfx.cameraToObject);
-    play_sound(strength > 45.0f ? SOUND_GENERAL_BIG_POUND : SOUND_OBJ_BULLY_METAL, CAR_STATE.obj->header.gfx.cameraToObject);
+    e64_sound_car_event(E64_CAR_EV_CRASH, strength); // (Earth 64: e64_sound.c)
+    if (strength > 45.0f) {
+        play_sound(SOUND_GENERAL_BIG_POUND, CAR_STATE.obj->header.gfx.cameraToObject);
+    }
     set_camera_shake_from_hit(strength > 45.0f ? SHAKE_LARGE_DAMAGE : SHAKE_SMALL_DAMAGE);
     spawn_at(MODEL_NONE, bhvTriangleParticleSpawner, x, CAR_STATE.pos[1] + 70.0f, z);
     if (strength > 45.0f) {
@@ -306,8 +308,8 @@ static void car_physics(struct MarioState *m) {
 #endif
     steerIn = CLAMP(steerIn, -1.0f, 1.0f);
     c->drifting = driving && (down & R_TRIG) && c->grounded;
-    if (driving && (pressed & U_CBUTTONS)) {
-        c->hornTimer = 12;
+    if (driving && (down & U_CBUTTONS)) {
+        c->hornTimer = MAX(c->hornTimer, (pressed & U_CBUTTONS) ? 6 : 2);   // (held: it sounds as long; e64_sound.c)
     }
     c->lookBack = (down & D_CBUTTONS) != 0;
     if (down & L_CBUTTONS) {
@@ -569,13 +571,15 @@ static void car_effects(struct MarioState *m) {
     }
 #endif
     c->rpm += (rev - c->rpm) * 0.35f;
-    set_sound_moving_speed(SOUND_BANK_MOVING, (u8) MIN(255.0f, c->rpm));
-    play_sound(SOUND_MOVING_TERRAIN_RIDING_SHELL + m->terrainSoundAddend, c->obj->header.gfx.cameraToObject);
+    // (Earth 64: the engine, the tyres and the horn are e64_sound.c's, from what the car does)
+    e64_sound_car(c->fwdSpeed, c->slip,
+                  ((m->controller->buttonDown & A_BUTTON) && !(m->controller->buttonDown & B_BUTTON) && !c->exitRequest ? E64_CAR_THROTTLE : 0)
+                  | (c->braking ? E64_CAR_BRAKE : 0) | (c->drifting ? E64_CAR_DRIFT : 0)
+                  | (c->grounded ? E64_CAR_GROUND : 0) | (c->hornTimer > 0 ? E64_CAR_HORN : 0));
     // tyres: squeal and smoke in drifts and hard slides, wheelspin off the line
     speed = sqrtf(c->vel[0] * c->vel[0] + c->vel[2] * c->vel[2]);
     if (c->grounded && (slip > 9.0f || (c->drifting && speed > 20.0f)
                         || ((m->controller->buttonDown & A_BUTTON) && c->fwdSpeed > 0.0f && c->fwdSpeed < 18.0f))) {
-        play_sound(SOUND_AIR_ROUGH_SLIDE, c->obj->header.gfx.cameraToObject);
         if (++c->smokeTimer >= 2) {
             c->smokeTimer = 0;
             car_to_world(CAR_TRACK, 8.0f, CAR_AXLE_R, p);
@@ -584,11 +588,8 @@ static void car_effects(struct MarioState *m) {
             spawn_at(MODEL_SMOKE, bhvWhitePuffSmoke, p[0], p[1], p[2]);
         }
     }
-    // horn: two honks
+    // horn: sounding while hornTimer runs (e64_sound.c)
     if (c->hornTimer > 0) {
-        if (c->hornTimer == 12 || c->hornTimer == 5) {
-            play_sound(SOUND_MENU_CAMERA_BUZZ, c->obj->header.gfx.cameraToObject);
-        }
         c->hornTimer--;
     }
     // lights: brake lights when slowing (or the Z stop), else on

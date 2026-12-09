@@ -1,8 +1,7 @@
 diff --git a/src/game/save_file.c b/src/game/save_file.c
-index 85e5df1..a452f51 100644
 --- a/src/game/save_file.c
 +++ b/src/game/save_file.c
-@@ -404,6 +404,9 @@ void save_file_collect_star_or_key(s16 coinScore, s16 starIndex) {
+@@ -404,6 +404,9 @@
              if (!(save_file_get_star_flags(fileIndex, courseIndex) & starFlag)) {
                  save_file_set_star_flags(fileIndex, courseIndex, starFlag);
              }
@@ -12,3 +11,21 @@ index 85e5df1..a452f51 100644
              break;
      }
  }
+@@ -561,6 +564,17 @@
+     gMainMenuDataModified = TRUE;
+     save_main_menu_data();
+ }
++
++/* Earth 64: who plays (e64_chars.c): a byte of the menu data's filler (0 none yet, else the character + 1) */
++u8 e64_save_get_character(void) {
++    return gSaveBuffer.menuData[0].filler[0];
++}
++
++void e64_save_set_character(u8 c) {
++    gSaveBuffer.menuData[0].filler[0] = c;
++    gMainMenuDataModified = TRUE;
++    save_main_menu_data();
++}
+ 
+ u16 save_file_get_sound_mode(void) {
+     return gSaveBuffer.menuData[0].soundMode;

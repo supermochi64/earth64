@@ -1,27 +1,47 @@
 diff --git a/src/game/level_update.c b/src/game/level_update.c
-index a6186c3..3e4e4b5 100644
+index a6186c3..2719595 100644
 --- a/src/game/level_update.c
 +++ b/src/game/level_update.c
-@@ -615,7 +615,8 @@ s16 music_changed_through_warp(s16 arg) {
+@@ -28,6 +28,8 @@
+ #include "level_table.h"
+ #include "course_table.h"
+ #include "rumble_init.h"
++#include "earth64/e64_chars.h"
++#include "earth64/e64_temple.h"
+ 
+ #define PLAY_MODE_NORMAL 0
+ #define PLAY_MODE_PAUSED 2
+@@ -615,7 +617,10 @@ s16 music_changed_through_warp(s16 arg) {
  void initiate_warp(s16 destLevel, s16 destArea, s16 destWarpNode, s32 arg3) {
      if (destWarpNode >= WARP_NODE_CREDITS_MIN) {
          sWarpDest.type = WARP_TYPE_CHANGE_LEVEL;
 -    } else if (destLevel != gCurrLevelNum) {
-+    } else if (destLevel != gCurrLevelNum || destLevel == LEVEL_BOB) {
-+        // (Earth 64: a star, a death or the pause menu's exit reload the map from the spawn)
++    } else if (destLevel != gCurrLevelNum || destLevel == LEVEL_BOB
++               || (destLevel == E64_LEVEL_TEMPLE && destWarpNode == WARP_NODE_0B)) {
++        // (Earth 64: a star, a death or the pause menu's exit reload the map from the spawn; a death in the temple
++        //  reloads it: Mario's health and the room come back)
          sWarpDest.type = WARP_TYPE_CHANGE_LEVEL;
      } else if (destArea != gCurrentArea->index) {
          sWarpDest.type = WARP_TYPE_CHANGE_AREA;
-@@ -1019,7 +1020,7 @@ s32 play_mode_paused(void) {
+@@ -1015,11 +1020,16 @@ s32 play_mode_paused(void) {
+         raise_background_noise(1);
+         gCameraMovementFlags &= ~CAM_MOVE_PAUSE_SCREEN;
+         set_play_mode(PLAY_MODE_NORMAL);
++    } else if (gMenuOptSelectIndex == E64_MENU_OPT_CHARACTER) {
++        // Earth 64: the pause menu's CHARACTER: the select screen, then back to this spot (e64_chars.c)
++        gCameraMovementFlags &= ~CAM_MOVE_PAUSE_SCREEN;
++        e64_char_pause_pick();
+     } else { // MENU_OPT_EXIT_COURSE
          if (gDebugLevelSelect) {
              fade_into_special_warp(-9, 1);
          } else {
 -            initiate_warp(LEVEL_CASTLE, 1, 0x1F, 0);
-+            initiate_warp(LEVEL_BOB, 1, 0x0A, 0); // (Earth 64: back to the map's spawn)
++            // (Earth 64: back to the map's spawn; from the temple out at its door)
++            initiate_warp(LEVEL_BOB, 1, e64_temple_active() ? E64_TEMPLE_NODE_BACK : 0x0A, 0);
              fade_into_special_warp(0, 0);
              gSavedCourseNum = COURSE_NONE;
          }
-@@ -1182,8 +1183,8 @@ s32 init_level(void) {
+@@ -1182,8 +1192,8 @@ s32 init_level(void) {
                  set_mario_action(gMarioState, ACT_IDLE, 0);
              } else if (!gDebugLevelSelect) {
                  if (gMarioState->action != ACT_UNINITIALIZED) {
@@ -32,13 +52,14 @@ index a6186c3..3e4e4b5 100644
                      } else {
                          set_mario_action(gMarioState, ACT_INTRO_CUTSCENE, 0);
                          val4 = TRUE;
-@@ -1295,7 +1296,8 @@ s32 lvl_set_current_level(UNUSED s16 arg0, s32 levelNum) {
+@@ -1295,7 +1305,9 @@ s32 lvl_set_current_level(UNUSED s16 arg0, s32 levelNum) {
          disable_warp_checkpoint();
      }
  
 -    if (gCurrCourseNum > COURSE_STAGES_MAX || warpCheckpointActive) {
-+    if (gCurrCourseNum > COURSE_STAGES_MAX || warpCheckpointActive || gCurrLevelNum == LEVEL_BOB) {
-+        gCurrActNum = 1; // Earth 64: no act select for the map
++    if (gCurrCourseNum > COURSE_STAGES_MAX || warpCheckpointActive || gCurrLevelNum == LEVEL_BOB
++        || gCurrLevelNum == E64_LEVEL_TEMPLE) {
++        gCurrActNum = 1; // Earth 64: no act select for the map (nor the temple)
          return 0;
      }
  

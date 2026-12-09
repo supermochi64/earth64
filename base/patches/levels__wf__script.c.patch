@@ -1,0 +1,20 @@
+diff --git a/levels/wf/script.c b/levels/wf/script.c
+index 4ab0c20..06fffd5 100644
+--- a/levels/wf/script.c
++++ b/levels/wf/script.c
+@@ -15,6 +15,7 @@
+ 
+ #include "make_const_nonconst.h"
+ #include "levels/wf/header.h"
++#include "earth64/e64_temple.h"
+ 
+ // Unlike most levels, some of the level geometry objects in WF are defined as regular objects instead of terrain objects.
+ // Some of them are still terrain objects, however.
+@@ -92,6 +93,7 @@ static const LevelScript script_func_local_4[] = {
+ };
+ 
+ const LevelScript level_wf_entry[] = {
++    JUMP(e64_temple_entry), // Earth 64: the temple under the Little St. James landmark (src/earth64/e64_temple.c)
+     INIT_LEVEL(),
+     LOAD_MIO0        (/*seg*/ 0x07, _wf_segment_7SegmentRomStart, _wf_segment_7SegmentRomEnd),
+     LOAD_MIO0        (/*seg*/ 0x0A, _cloud_floor_skybox_mio0SegmentRomStart, _cloud_floor_skybox_mio0SegmentRomEnd),

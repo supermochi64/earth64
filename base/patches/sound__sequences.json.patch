@@ -1,0 +1,27 @@
+diff --git a/sound/sequences.json b/sound/sequences.json
+index c1a5dc6..e20fabf 100644
+--- a/sound/sequences.json
++++ b/sound/sequences.json
+@@ -1,6 +1,6 @@
+ {
+     "comment": "This file lists all sequences together with the sound banks they use. If a sequence uses multiple banks, the first bank will be used by default, and it can switch between them using the chan_setbank command; e.g. chan_setbank 0 will switch to the first bank in the given list.",
+-    "00_sound_player": ["00", "01_terrain", "02_water", "03", "04", "05", "06", "07", "08_mario", "09", "0A_mario_peach"],
++    "00_sound_player": ["00", "01_terrain", "02_water", "03", "04", "05", "06", "07", "08_mario", "09", "0A_mario_peach", "26_e64"],
+     "01_cutscene_collect_star": ["22"],
+     "02_menu_title_screen": ["11"],
+     "03_level_grass": ["22"],
+@@ -34,5 +34,13 @@
+     "1F_cutscene_victory": ["1A"],
+     "20_cutscene_ending": ["23"],
+     "21_menu_file_select": ["24"],
+-    "22_cutscene_lakitu": {"ifdef": ["VERSION_US", "VERSION_EU", "VERSION_SH", "VERSION_CN"], "banks": ["1B"]}
++    "22_cutscene_lakitu": {"ifdef": ["VERSION_US", "VERSION_EU", "VERSION_SH", "VERSION_CN"], "banks": ["1B"]},
++    "23_e64_theme": ["25"],
++    "24_e64_lodge": ["1D_bowser_organ", "10"],
++    "25_e64_party": ["11", "18"],
++    "26_e64_wing": ["18", "12"],
++    "27_e64_stair": ["12", "10"],
++    "28_e64_moloch": ["1D_bowser_organ", "10"],
++    "29_e64_moloch_final": ["1D_bowser_organ", "10"],
++    "2A_e64_party_fight": ["11", "18"]
+ }

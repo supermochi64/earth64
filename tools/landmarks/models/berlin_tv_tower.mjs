@@ -24,7 +24,8 @@ export function build(M) {
     c.map((x, y, col) => ((x + y) % 8 < 1 || (x - y + 64) % 8 < 1 ? scale(col, 0.8) : scale(col, 0.98 + 0.08 * Math.sin(x * 0.4))));
     c.fmt = 'ci4'; return c;
   });
-  M.tex('mast', () => { const c = new Canvas(8, 32, WHITE); c.map((x, y) => (Math.floor(y / 8) % 2 ? RED : WHITE)); c.fmt = 'ci4'; return c; });
+  M.tex('mast', () => { const c = new Canvas(16, 32, WHITE); // (16 wide: a CI4 row under 8 bytes is never loaded)
+   c.map((x, y) => (Math.floor(y / 8) % 2 ? RED : WHITE)); c.fmt = 'ci4'; return c; });
   const shaft = M.mat('shaft', { color: SHAFT });
   const sphereM = M.mat('sphere', { tex: 'sphere', texM: [6, 6] });
   const win = M.mat('win', { color: WIN });

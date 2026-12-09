@@ -5,7 +5,7 @@ The Baltic states (LT, LV, EE) share the housing stock and the courtyards but ha
 Latin script: see `central_europe.md`. Vienna-convention basics are in `europe_vienna_signs.md`.
 Country pages hold only what differs.
 
-Facts marked are general field knowledge that no source page here spells out; treat them as
+Some facts are general field knowledge that no source page here spells out; treat them as
 defaults a country page may override. Everything else has a source at the bottom.
 
 ## 1. Script and wording

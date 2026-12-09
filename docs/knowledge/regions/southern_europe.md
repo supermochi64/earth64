@@ -3,7 +3,7 @@
 Road signs follow `europe_vienna_signs.md`; the British-style details of CY and MT are in `british_isles.md`.
 This page holds what the Mediterranean countries share, so their country pages only need the differences.
 
-Note: the web-search budget ran out while this half was being written. Items marked are general
+Note: some items here are general
 field knowledge from street photography and were not checked against a written source. Everything else has a
 source on the country page.
 
