@@ -43,6 +43,33 @@ Everything runs in your browser. Nothing is installed and nothing is uploaded.
 
 Use **3D preview** to look at the area before you generate it.
 
+## Controls
+
+| Button | On foot | Car | Jet |
+|---|---|---|---|
+| **Stick** | Run | Steer | Pitch (push: nose down) and roll |
+| **A** | Jump | Accelerate | Throttle up |
+| **B** | Punch / attack with the weapon (by a car or a parked jet: get in) | Brake, then reverse | Throttle down (brakes on the ground) |
+| **Z** | Crouch, ground pound | Get out | Get out when stopped; hold in the air to bail out |
+| **R** | Camera mode; shotgun: aim over the shoulder | Drift | Flying assist on / off |
+| **L** | Call the jet | | |
+| **C-up** | Camera | Horn | Chase / cockpit view |
+| **C-down** | Camera | Look back | Look back |
+| **C-left / C-right** | Camera | Swing the camera | Rudder (on the ground: steer) |
+| **D-pad up** | Call the jet | | |
+| **D-pad left / right** | Switch weapon: fists, katana, shotgun | | |
+| **START** | Pause screen: the map, and with Z the menu (camera, call a plane, character) | Pause screen | Pause screen |
+
+**Weapons** (B on foot):
+
+| Weapon | Moves |
+|---|---|
+| **Fists** | Mario's punches and kicks, with a heavier hit |
+| **Katana** | B cuts (press again for a three-cut combo; running: a lunge), Z + B dashes through, B in the air spins |
+| **Shotgun** | B fires (hold to keep firing), B in the air is a shotgun jump, R aims over the shoulder (C buttons aim); 8 shells, reloads by itself |
+
+**Full-screen map** (START opens the pause screen with the map): the stick pans, C-up / C-down zoom, A places or removes a marker, B centres the view on Mario, R switches between north-up and turning with the camera, Z switches between the map and the pause menu, START returns to the game.
+
 ## Playing
 
 - **Characters:** after the logo, pick Mario, Dario, Trump or Elon with left/right and A. Each has
