@@ -43,6 +43,32 @@ Everything runs in your browser. Nothing is installed and nothing is uploaded.
 
 Use **3D preview** to look at the area before you generate it.
 
+## Which emulator and settings
+
+Every setup below draws the same picture: all buildings, people, HUD and effects. The game targets
+30 fps. Measured on a world map and on Manhattan, the densest city we test:
+
+| Emulator / video plugin | Speed | Picture |
+|---|---|---|
+| **GLideN64** (Project64 4.0, RMG, RetroArch with mupen64plus-next) | 30 fps everywhere | **Best**: full detail on the ground and roofs |
+| **Glide64mk2** (mupen64plus, older Project64 setups) | 30 fps everywhere | Same, but the ground has no fine detail texture |
+| **Rice** (old mupen64plus default) | 30 fps everywhere | Works; the sky and ground look flatter |
+| **Accurate emulators** (ares, simple64, Parallel Launcher in its accurate mode) | 30 fps in most places, 28-30 in dense Manhattan streets | Same as GLideN64, closest to a real N64; needs a fast PC and a decent GPU |
+
+**Recommended:** Project64 4.0, RMG or RetroArch (mupen64plus-next) with **GLideN64**. Pick ares or
+simple64 if you want accuracy and have a strong PC.
+
+Settings that matter:
+
+- **Memory size: 8 MB** (the Expansion Pak). It is the default almost everywhere. In Project64 check
+  *Options > Settings > ROM Settings > Memory Size*. With 4 MB the game shows a page saying it needs 8 MB.
+- **Project64 stops with "Fatal Error" at the first red coin:** the ROM was made with the first
+  release. Generate it again. In Project64 3.0.1 you can also untick *Advanced Block Linking* in the
+  ROM settings.
+- **A black window in Project64:** check that your sound output device works. If the audio output is
+  missing, the emulator can wait for it forever, with the original game too.
+- Leave the CPU and timing settings at their defaults (CountPerOp 1, as Parallel Launcher uses, also runs at 30).
+
 ## Controls
 
 | Button | On foot | Car | Jet |
