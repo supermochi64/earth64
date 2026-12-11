@@ -3,7 +3,7 @@
 
 /**
  * Earth 64: who the player plays (docs/CHARACTERS.md). Mario (vanilla, from the user's ROM) or one of our own models
- * on Mario's skeleton: Dario, Trump, Elon. Their display lists (tools/chars/build.mjs -> e64_chardata_*.c) live in the
+ * on Mario's skeleton: Bario, Dump, Alon. Their display lists (tools/chars/build.mjs -> e64_chardata_*.c) live in the
  * ROM segment "e64chars" (linked at 0x06000000); the base DMAs the chosen one into a buffer and points segment 6 at
  * it, then puts its lists into the nodes of Mario's own graph (gLoadedGraphNodes[MODEL_MARIO]): every switch, every
  * animation and every move stays Mario's. e64_chars.c also has the select screen, the pause menu's CHARACTER, the
@@ -16,8 +16,8 @@
 #include "e64_charmap.h"
 
 #define E64_CHAR_SEGMENT 0x06
-#define E64_CHAR_COUNT 4            // 0 Mario, 1 Dario, 2 Trump, 3 Elon
-enum E64CharId { E64_CHAR_MARIO, E64_CHAR_DARIO, E64_CHAR_TRUMP, E64_CHAR_ELON };
+#define E64_CHAR_COUNT 4            // 0 Mario, 1 Bario, 2 Dump, 3 Alon
+enum E64CharId { E64_CHAR_MARIO, E64_CHAR_BARIO, E64_CHAR_DUMP, E64_CHAR_ALON };
 
 /* one character (in the e64chars segment): its lists for each of Mario's (e64_charmap.h order), normal and metal */
 struct E64CharData {
@@ -29,7 +29,7 @@ struct E64CharData {
     const u16 *icon;                // 32 x 32 RGBA16, the HUD's head (lives)
     const u16 *icon16;              // 16 x 16 RGBA16, the camera HUD's head (Mario cam)
 };
-extern const struct E64CharData e64_char_dario, e64_char_trump, e64_char_elon;
+extern const struct E64CharData e64_char_bario, e64_char_dump, e64_char_alon;
 extern const Gfx e64_char_stage_dl[];
 extern Gfx gE64MetalMat[];          // Mario's metal material, copied from his own list at run time (e64_chars.c)
 

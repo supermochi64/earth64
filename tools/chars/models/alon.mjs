@@ -1,4 +1,4 @@
-// Elon: a friendly toy caricature in the SM64 style. Short dark-brown hair, short at the sides with volume on top
+// Alon: a friendly toy caricature in the SM64 style. Short dark-brown hair, short at the sides with volume on top
 // swept up and back from a slightly receding hairline; a longish face with a strong square jaw, heavy straight brows,
 // relaxed half-lidded eyes and a slight lopsided smirk; a lankier build in a plain black T-shirt, dark jeans and black
 // boots. No logos or text anywhere.
@@ -7,7 +7,7 @@ import { Character, snap16, Shape, blob, blobSurface, tube, merge, hex, norm, sm
 import { arms, legs, mitts, shoes2, ear, eyePatches, floatPatch, faceStrip, hairShell2, hairTufts, hairline, SHOWN_EYES, SLOT, hips as hipsOf } from '../modelkit/body.mjs';
 import { eyeTexture32 } from '../modelkit/face.mjs';
 
-export const meta = { id: 'elon', name: 'ELON', voice: { pitch: 1.05 }, lods: 3 };
+export const meta = { id: 'alon', name: 'ALON', voice: { pitch: 1.05 }, lods: 3 };
 
 export const COLORS = {
   skin: snap16(hex(0xf3c9a8)), skinShade: hex(0xe8b694), earIn: hex(0xd49a7c), mouth: hex(0x9c4a44),
@@ -95,7 +95,7 @@ const eyeTex = (C, rect) => once('tex', () => {
 
 /** the model as a modelkit Character (statue shapes hung on Mario's parts), for the previews */
 export function character({ lod = 0 } = {}) {
-  const C = COLORS, ch = new Character('elon', 'Elon');
+  const C = COLORS, ch = new Character('alon', 'Alon');
   const H = head(C, lod), tex = eyeTex(C, head(C, 0).rect);
   const patches = once('patches' + (lod === 2 ? 2 : 0), () => Object.fromEntries(SHOWN_EYES.map((e) => [e, new Shape(H.patch.v, H.patch.t, { tex: tex[e], texMode: 'blend' })])));
   for (const e of SHOWN_EYES) { const slot = `mario_cap_on_eyes_${e}`; ch.put(slot, 'head', H.base); ch.put(slot, 'head', patches[e]); }
@@ -114,7 +114,7 @@ export function character({ lod = 0 } = {}) {
   ch.put(SLOT.butt, 'butt', once('hips', () => hipsOf([0, 212, -2], [88, 62, 74], { hemY: 236, top: C.shirt, bottom: C.jeans, seg: 8 })));
 
   adopt(ch, once('limbs' + tier, () => {
-    const t = new Character('elon', 'Elon'), lo = tier === 1;
+    const t = new Character('alon', 'Alon'), lo = tier === 1;
     // short sleeves: black upper arm with a sleeve cuff, bare forearms
     arms(t, { upper: [35, 27], fore: [27, 24], col: C.shirt, foreCol: C.skin, sleeve: 0.62, seg: lo ? 5 : 6 });
     mitts(t, { col: C.skin, size: 1.2, seg: lo ? 6 : 8, rings: 4, thumbSeg: lo ? 4 : 5 });

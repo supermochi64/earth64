@@ -1,4 +1,4 @@
-// Dario: a chubby, friendly researcher (a Dario-Amodei-like toy caricature, after the online game's hero). A mop of
+// Bario: a chubby, friendly researcher (a toy caricature). A mop of
 // dark curls in round lobes, round dark glasses with real thickness, warm cheeks and a big smile, a plum sweater with
 // white shirt-collar points, khaki trousers, brown shoes, bare hands. No cap, moustache or overalls. Built on Mario's
 // skeleton (tools/chars/modelkit), animated by Mario's animations.
@@ -7,7 +7,7 @@ import { Character, snap16, Shape, blob, blobSurface, tube, torus, merge, hex, n
 import { arms, legs, mitts, shoes2, ear, eyePatches, floatPatch, faceStrip, hairShell2, hairline, SHOWN_EYES, SLOT, hips as hipsOf } from '../modelkit/body.mjs';
 import { eyeTexture32 } from '../modelkit/face.mjs';
 
-export const meta = { id: 'dario', name: 'DARIO', voice: { pitch: 0.92 }, lods: 3 };
+export const meta = { id: 'bario', name: 'BARIO', voice: { pitch: 0.92 }, lods: 3 };
 
 export const COLORS = {
   skin: snap16(hex(0xf6c49c)), skinShade: hex(0xeeac86), earIn: hex(0xd89070), cheek: hex(0xf0a892), mouth: hex(0x9a3a32),
@@ -118,7 +118,7 @@ const eyeTex = (C, rect) => once('tex', () => {
 
 /** the model as a modelkit Character (statue shapes hung on Mario's parts), for the previews */
 export function character({ lod = 0 } = {}) {
-  const C = COLORS, ch = new Character('dario', 'Dario');
+  const C = COLORS, ch = new Character('bario', 'Bario');
   const H = head(C, lod), tex = eyeTex(C, head(C, 0).rect);
   const patches = once('patches' + (lod === 2 ? 2 : 0), () => Object.fromEntries(SHOWN_EYES.map((e) => [e, new Shape(H.patch.v, H.patch.t, { tex: tex[e], texMode: 'blend' })])));
   for (const e of SHOWN_EYES) { const slot = `mario_cap_on_eyes_${e}`; ch.put(slot, 'head', H.base); ch.put(slot, 'head', patches[e]); }
@@ -138,7 +138,7 @@ export function character({ lod = 0 } = {}) {
   ch.put(SLOT.butt, 'butt', once('hips', () => hipsOf([0, 210, -2], [94, 66, 82], { hemY: 230, top: C.sweater, bottom: C.khaki, seg: 8 })));
 
   adopt(ch, once('limbs' + tier, () => {
-    const t = new Character('dario', 'Dario'), lo = tier === 1;
+    const t = new Character('bario', 'Bario'), lo = tier === 1;
     arms(t, { upper: [38, 34], fore: [34, 31], col: C.sweater, cuff: { col: C.sweaterDark, at: 0.62 }, seg: lo ? 5 : 6 });
     mitts(t, { col: C.skin, size: 1.28, seg: lo ? 6 : 8, rings: 4, thumbSeg: lo ? 4 : 5 });
     legs(t, { thigh: [50, 42], shin: [40, 38], col: C.khaki, hem: { r: 42, at: 1.0 }, seg: lo ? 5 : 6 });

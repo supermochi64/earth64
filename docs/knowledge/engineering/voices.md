@@ -1,8 +1,8 @@
-# Voices: Dario's, Trump's and Elon's own voice lines
+# Voices: Bario's, Dump's and Alon's own voice lines
 
 Mario keeps his own voice: the ROM's samples. The three other characters (docs/CHARACTERS.md) each have their own
 voice bank. Every one of Mario's voice slots has a short line in the character's voice: a grunt on the jumps,
-"Tremendous!" on the triple jump, "Yeah... okay!" as Elon's here-we-go. The bank loads on demand when the character
+"Tremendous!" on the triple jump, "Yeah... okay!" as Alon's here-we-go. The bank loads on demand when the character
 is picked.
 
 Code:
@@ -64,7 +64,7 @@ kernels are not bit-exact across GPUs, so the takes, not the TTS run, are the so
 Research means reading descriptions and analyses (vocal coaches, impressionists' interviews, linguistics papers). It
 never means feeding their audio into anything.
 
-**Trump**
+**Dump**
 - Pitch: an average male pitch. It falls hard at phrase ends and swoops up on the stressed word.
 - Timbre: pinched and nasal, spoken "through pursed lips", with a throaty rasp. SNL's James Austin Johnson describes
   his impression as "boosting distortion in my throat" and closing off nasal passages.
@@ -76,7 +76,7 @@ never means feeding their audio into anything.
 - Lines: Hah! / Huge! / Whoo! jumps, "Bigly!", "Tremendous!" on the triple jump, "So much winning!",
   "Tremendous, folks!" for here-we-go, "Wrong!", "Sad! Very sad." dying, "Game over. Sad!", "Low energy." tired.
 
-**Elon**
+**Alon**
 - Pitch: mid, flat and deadpan.
 - Timbre: soft, slightly breathy and nasal.
 - Pacing: fast but halting, with stammers and "uh" pauses; the awkward giggle ("heh heh").
@@ -86,7 +86,7 @@ never means feeding their audio into anything.
 - Lines: "Hup." / "Yep!" jumps, "Let's go!", "To Mars!" on the triple jump, "Yeah... okay!" here-we-go,
   "Heh heh heh." laugh, "Not ideal." doh, "Game over. Reboot.", "Need... sleep." tired.
 
-**Dario** (an original character, Earth 64's chubby, friendly researcher caricature of the Dario 3D project)
+**Bario** (an original character: Earth 64's chubby, friendly researcher)
 - The voice comes from the character: a warm, bright tenor; nerdy, quick and earnest, a little breathless with
   enthusiasm, kind.
 - In DSP: speaking pitch ~160 Hz, a lively range, slightly raised formants (a younger, rounder voice), presence.
@@ -105,8 +105,8 @@ pant / pant-cold, the four coughs.
 
 **One table, three banks.** Each slot's script is `chan_setbank 100; chan_setinstr <slot>; layer_note1 39, len,
 120`.
-- 100 is a marker (E64_VOICE_BANK_MARK): the patched chan_setbank puts in the bank id of whoever plays (0x27 Dario,
-  0x28 Trump, 0x29 Elon).
+- 100 is a marker (E64_VOICE_BANK_MARK): the patched chan_setbank puts in the bank id of whoever plays (0x27 Bario,
+  0x28 Dump, 0x29 Alon).
 - The three banks have the same instrument layout, one instrument per slot, all from one sample bank directory
   (`sfx_e64_voices`). Note 39 plays at pitch 1. Each instrument's tuning = rate / 32000.
 - The punches also play Mario's whoosh from bank 0 on layer 1, as his own punches do.

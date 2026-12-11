@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The weapons (base/src/earth64/e64_weapons.c, docs/knowledge/engineering/weapons.md): the D-pad switch cycles fists ->
 katana -> shotgun (and back with left), the HUD's weapon box shows the right weapon and shells under the stars without
-overlapping anything; for every character (Mario, Dario, Trump, Elon): the katana's cut, combo, spin and dash, the
+overlapping anything; for every character (Mario, Bario, Dump, Alon): the katana's cut, combo, spin and dash, the
 shotgun's blast (shells, the pump), the model in his hands; a stand-in townsperson (gE64Weapons.target: the test double
 of the people's e64_life_hit_*) in front of him is hit by the cut and the blast, one behind a wall is not (the pellet
 stops at the wall: the range it is tested to is the wall's distance); the tube empties and reloads; the weapon is put
@@ -25,7 +25,7 @@ out = args[1] if len(args) > 1 else os.path.join(E.OUT, "tests", "weapons")
 os.makedirs(out, exist_ok=True)
 QUICK = "--quick" in sys.argv
 res = E.Result("weapons")
-CHARS = ["mario", "dario", "trump", "elon"]
+CHARS = ["mario", "bario", "dump", "alon"]
 WEAPONS = ["fists", "katana", "shotgun"]
 HUD_NAMES = ["", "lives", "coins", "stars", "power", "camera", "radar", "dial", "prompt", "ribbon", "alt", "attitude",
              "throttle", "stall", "dash", "timer", "keys", "sel_title", "sel_name", "sel_prompt", "gauges", "glass",
@@ -654,7 +654,7 @@ def script(h):
     else:
         res.check("in the water (no water regions in this map)", False)
 
-    # Dario, Trump, Elon: the katana and the shotgun (the choice survives the game over)
+    # Bario, Dump, Alon: the katana and the shotgun (the choice survives the game over)
     for c in (1, 2, 3):
         w = ws(h)["weapon"]
         yield from to_char(h, c)

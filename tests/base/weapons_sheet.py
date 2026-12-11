@@ -9,7 +9,7 @@ from PIL import Image, ImageDraw
 src, dst = sys.argv[1], sys.argv[2]
 title = sys.argv[3] if len(sys.argv) > 3 else ""
 people = sys.argv[4] if len(sys.argv) > 4 else None
-CHARS = ["mario", "dario", "trump", "elon"]
+CHARS = ["mario", "bario", "dump", "alon"]
 COLS = ["katana_ready", "katana_slash", "katana_spin", "katana_dash", "shotgun_ready", "shotgun_fire", "shotgun_pump", "shotgun_jump"]
 rows = [[("%s_%s" % (c, k), "%s %s" % (c, k.replace("_", " "))) for k in COLS] for c in CHARS]
 rows.append([(n, n.replace("_", " ")) for n in ("hud_fists", "hud_switch_mid", "hud_katana", "hud_shotgun", "hud_shotgun_empty",

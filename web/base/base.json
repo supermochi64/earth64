@@ -1,5 +1,5 @@
 {
-  "version": "fd7d010f5eeb",
+  "version": "0f10d0a470a9",
   "name": "Earth 64 base ROM",
   "sourceRom": {
     "name": "Super Mario 64 (USA)",
@@ -7,7 +7,7 @@
     "sha1": "9bef1128717f958171a4afac3ed78ee2bb4e86ce"
   },
   "baseRomSize": 11010048,
-  "baseRomSha1": "4c66b666cba54e3be4aa1e12afed96c4e2a80f51",
+  "baseRomSha1": "483b23357164bc067b887d2cc785d0dab7d6ffd5",
   "BLOB_ROM": 11010048,
   "blobSegment": 14,
   "blobVersion": 4,
@@ -66,7 +66,7 @@
     4096,
     1052672
   ],
-  "patchSize": 6017162,
+  "patchSize": 6017159,
   "patchCrc32": 558161692,
   "toolchain": {
     "gcc": {

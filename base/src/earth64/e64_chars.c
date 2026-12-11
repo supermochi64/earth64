@@ -1,5 +1,5 @@
 /**
- * Earth 64: who the player plays (docs/CHARACTERS.md, e64_chars.h). Mario, or Dario, Trump or Elon: our own models
+ * Earth 64: who the player plays (docs/CHARACTERS.md, e64_chars.h). Mario, or Bario, Dump or Alon: our own models
  * on Mario's skeleton, drawn by Mario's own graph (gLoadedGraphNodes[MODEL_MARIO]) with their display lists put in
  * its nodes. Every switch (eyes, hands, cap, metal, vanish, LOD), every animation and every move stays Mario's.
  *
@@ -49,8 +49,8 @@
 void dma_read(u8 *dest, u8 *srcStart, u8 *srcEnd); // (memory.c)
 
 DECLARE_SEGMENT(e64chars)
-extern u8 _e64CharDarioStart[], _e64CharDarioEnd[], _e64CharTrumpStart[], _e64CharTrumpEnd[];
-extern u8 _e64CharElonStart[], _e64CharElonEnd[];
+extern u8 _e64CharBarioStart[], _e64CharBarioEnd[], _e64CharDumpStart[], _e64CharDumpEnd[];
+extern u8 _e64CharAlonStart[], _e64CharAlonEnd[];
 
 struct E64CharState gE64Char = { 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
 Gfx gE64MetalMat[24];
@@ -60,9 +60,9 @@ static const struct {
     const struct E64CharData *data;     // (segmented: in the e64chars segment)
 } sChars[E64_CHAR_COUNT] = {
     { NULL, NULL, NULL },
-    { _e64CharDarioStart, _e64CharDarioEnd, &e64_char_dario },
-    { _e64CharTrumpStart, _e64CharTrumpEnd, &e64_char_trump },
-    { _e64CharElonStart, _e64CharElonEnd, &e64_char_elon },
+    { _e64CharBarioStart, _e64CharBarioEnd, &e64_char_bario },
+    { _e64CharDumpStart, _e64CharDumpEnd, &e64_char_dump },
+    { _e64CharAlonStart, _e64CharAlonEnd, &e64_char_alon },
 };
 
 #define CHAR_SEG_BASE ((u8 *) 0x06000000)

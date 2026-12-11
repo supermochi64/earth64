@@ -1,4 +1,4 @@
-// Trump: a friendly toy caricature in the SM64 style. A sculpted golden hair wave rolled forward over the forehead,
+// Dump: a friendly toy caricature in the SM64 style. A sculpted golden hair wave rolled forward over the forehead,
 // the sides combed back in one clean volume; a slightly orange-tan face with soft jowls, friendly blue eyes under
 // heavy lids and pale brows, a small pursed smile; a chunky build in a dark navy suit with lapels and padded
 // shoulders, white shirt, a long red tie, black shoes. No logos, hats or slogans.
@@ -7,7 +7,7 @@ import { Character, snap16, Shape, blob, blobSurface, tube, merge, hex, norm, sm
 import { arms, legs, mitts, shoes2, ear, eyePatches, floatPatch, faceStrip, hairShell2, hairline, SHOWN_EYES, SLOT, hips as hipsOf } from '../modelkit/body.mjs';
 import { eyeTexture32 } from '../modelkit/face.mjs';
 
-export const meta = { id: 'trump', name: 'TRUMP', voice: { pitch: 0.85 }, lods: 3 };
+export const meta = { id: 'dump', name: 'DUMP', voice: { pitch: 0.85 }, lods: 3 };
 
 export const COLORS = {
   skin: snap16(hex(0xf2a66c)), skinShade: hex(0xe8945c), earIn: hex(0xd0804e), lip: hex(0xd8826a), mouth: hex(0x9c4a40),
@@ -99,7 +99,7 @@ const eyeTex = (C, rect) => once('tex', () => {
 
 /** the model as a modelkit Character (statue shapes hung on Mario's parts), for the previews */
 export function character({ lod = 0 } = {}) {
-  const C = COLORS, ch = new Character('trump', 'Trump');
+  const C = COLORS, ch = new Character('dump', 'Dump');
 
   const H = head(C, lod), tex = eyeTex(C, head(C, 0).rect);
   const patches = once('patches' + (lod === 2 ? 2 : 0), () => Object.fromEntries(SHOWN_EYES.map((e) => [e, new Shape(H.patch.v, H.patch.t, { tex: tex[e], texMode: 'blend' })])));
@@ -136,7 +136,7 @@ export function character({ lod = 0 } = {}) {
   }));
 
   adopt(ch, once('limbs' + tier, () => {
-    const t = new Character('trump', 'Trump'), lo = tier === 1;
+    const t = new Character('dump', 'Dump'), lo = tier === 1;
     arms(t, { upper: [41, 36], fore: [36, 33], col: C.suit, cuff: { col: C.shirt, at: 0.8 }, seg: lo ? 5 : 6 });
     mitts(t, { col: C.skin, size: 1.26, seg: lo ? 6 : 8, rings: 4, thumbSeg: lo ? 4 : 5 });
     legs(t, { thigh: [50, 44], shin: [42, 40], col: C.trousers, hem: { r: 43, at: 1.02 }, seg: lo ? 5 : 6 });

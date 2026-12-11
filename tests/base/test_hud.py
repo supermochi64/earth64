@@ -385,21 +385,21 @@ def script(h):
                 res.check("the game over: %s" % prob, False)
     res.check("the game over -> the select screen", seen_select)
     for k in range(4):
-        yield from watch(h, "select screen: %s" % ["mario", "dario", "trump", "elon"][h.s32(c + 0x14)], 12,
+        yield from watch(h, "select screen: %s" % ["mario", "bario", "dump", "alon"][h.s32(c + 0x14)], 12,
                          need=["sel_title", "sel_name", "sel_prompt"])
         yield from T.tap(h, H.R_DPAD, 3, 25)
-    yield from T.tap(h, H.R_DPAD, 3, 25)    # (Dario: another head in the lives counter)
+    yield from T.tap(h, H.R_DPAD, 3, 25)    # (Bario: another head in the lives counter)
     yield from T.tap(h, H.A, 3, 4)
     for _ in range(600):
         yield 1
         if E.ready(h):
             break
     yield 40
-    yield from watch(h, "on foot as %s" % ["mario", "dario", "trump", "elon"][h.s32(c)], 20, need=["lives", "coins", "stars"])
-    margins(h, "on foot as %s" % ["mario", "dario", "trump", "elon"][h.s32(c)])
-    heads(h, "on foot as %s" % ["mario", "dario", "trump", "elon"][h.s32(c)])
+    yield from watch(h, "on foot as %s" % ["mario", "bario", "dump", "alon"][h.s32(c)], 20, need=["lives", "coins", "stars"])
+    margins(h, "on foot as %s" % ["mario", "bario", "dump", "alon"][h.s32(c)])
+    heads(h, "on foot as %s" % ["mario", "bario", "dump", "alon"][h.s32(c)])
     h.w16(ms(h, 0xAE), 0x0580)
-    yield from watch(h, "power meter as %s" % ["mario", "dario", "trump", "elon"][h.s32(c)], 40, need=["power", "lives"])
+    yield from watch(h, "power meter as %s" % ["mario", "bario", "dump", "alon"][h.s32(c)], 40, need=["power", "lives"])
 
 
 E.run(rom, script)

@@ -19,85 +19,85 @@
         ]
     },
     "instruments": {
-        "inst_elon_00_jump1": {
+        "inst_alon_00_jump1": {
             "release_rate": 208,
             "envelope": "voice",
-            "sound": "elon_00_jump1"
+            "sound": "alon_00_jump1"
         },
-        "inst_elon_01_jump2": {
+        "inst_alon_01_jump2": {
             "release_rate": 208,
             "envelope": "voice",
-            "sound": "elon_01_jump2"
+            "sound": "alon_01_jump2"
         },
-        "inst_elon_02_jump3": {
+        "inst_alon_02_jump3": {
             "release_rate": 208,
             "envelope": "voice",
-            "sound": "elon_02_jump3"
+            "sound": "alon_02_jump3"
         },
-        "inst_elon_03_hoohoo": {
+        "inst_alon_03_hoohoo": {
             "release_rate": 208,
             "envelope": "voice",
-            "sound": "elon_03_hoohoo"
+            "sound": "alon_03_hoohoo"
         },
-        "inst_elon_04_yahoo": {
+        "inst_alon_04_yahoo": {
             "release_rate": 208,
             "envelope": "voice",
-            "sound": "elon_04_yahoo"
+            "sound": "alon_04_yahoo"
         },
-        "inst_elon_05_waha": {
+        "inst_alon_05_waha": {
             "release_rate": 208,
             "envelope": "voice",
-            "sound": "elon_05_waha"
+            "sound": "alon_05_waha"
         },
-        "inst_elon_06_yippee": {
+        "inst_alon_06_yippee": {
             "release_rate": 208,
             "envelope": "voice",
-            "sound": "elon_06_yippee"
+            "sound": "alon_06_yippee"
         },
-        "inst_elon_07_uh": {
+        "inst_alon_07_uh": {
             "release_rate": 208,
             "envelope": "voice",
-            "sound": "elon_07_uh"
+            "sound": "alon_07_uh"
         },
-        "inst_elon_08_hrmm": {
+        "inst_alon_08_hrmm": {
             "release_rate": 208,
             "envelope": "voice",
-            "sound": "elon_08_hrmm"
+            "sound": "alon_08_hrmm"
         },
-        "inst_elon_09_wah2": {
+        "inst_alon_09_wah2": {
             "release_rate": 208,
             "envelope": "voice",
-            "sound": "elon_09_wah2"
+            "sound": "alon_09_wah2"
         },
-        "inst_elon_0A_whoa": {
+        "inst_alon_0A_whoa": {
             "release_rate": 208,
             "envelope": "voice",
-            "sound": "elon_0A_whoa"
+            "sound": "alon_0A_whoa"
         },
-        "inst_elon_0B_eeuh": {
+        "inst_alon_0B_eeuh": {
             "release_rate": 208,
             "envelope": "voice",
-            "sound": "elon_0B_eeuh"
+            "sound": "alon_0B_eeuh"
         },
-        "inst_elon_0C_attacked": {
+        "inst_alon_0C_attacked": {
             "release_rate": 208,
             "envelope": "voice",
-            "sound": "elon_0C_attacked"
+            "sound": "alon_0C_attacked"
         },
-        "inst_elon_0D_ooof": {
+        "inst_alon_0D_ooof": {
             "release_rate": 208,
             "envelope": "voice",
-            "sound": "elon_0D_ooof"
+            "sound": "alon_0D_ooof"
         },
-        "inst_elon_0E_herewego": {
+        "inst_alon_0E_herewego": {
             "release_rate": 208,
             "envelope": "voice",
-            "sound": "elon_0E_herewego"
+            "sound": "alon_0E_herewego"
         },
-        "inst_elon_0F_yawn": {
+        "inst_alon_0F_yawn": {
             "release_rate": 208,
             "envelope": "voice",
-            "sound": "elon_0F_yawn"
+            "sound": "alon_0F_yawn"
         },
         "inst_all_10_snore1": {
             "release_rate": 208,
@@ -109,133 +109,133 @@
             "envelope": "voice",
             "sound": "all_11_snore2"
         },
-        "inst_elon_12_waaaooow": {
+        "inst_alon_12_waaaooow": {
             "release_rate": 208,
             "envelope": "voice",
-            "sound": "elon_12_waaaooow"
+            "sound": "alon_12_waaaooow"
         },
-        "inst_elon_13_haha": {
+        "inst_alon_13_haha": {
             "release_rate": 208,
             "envelope": "voice",
-            "sound": "elon_13_haha"
+            "sound": "alon_13_haha"
         },
-        "inst_elon_14_uh2": {
+        "inst_alon_14_uh2": {
             "release_rate": 208,
             "envelope": "voice",
-            "sound": "elon_14_uh2"
+            "sound": "alon_14_uh2"
         },
-        "inst_elon_15_onfire": {
+        "inst_alon_15_onfire": {
             "release_rate": 208,
             "envelope": "voice",
-            "sound": "elon_15_onfire"
+            "sound": "alon_15_onfire"
         },
-        "inst_elon_16_dying": {
+        "inst_alon_16_dying": {
             "release_rate": 208,
             "envelope": "voice",
-            "sound": "elon_16_dying"
+            "sound": "alon_16_dying"
         },
-        "inst_elon_17_pant": {
+        "inst_alon_17_pant": {
             "release_rate": 208,
             "envelope": "voice",
-            "sound": "elon_17_pant"
+            "sound": "alon_17_pant"
         },
-        "inst_elon_18_cough": {
+        "inst_alon_18_cough": {
             "release_rate": 208,
             "envelope": "voice",
-            "sound": "elon_18_cough"
+            "sound": "alon_18_cough"
         },
-        "inst_elon_19_punch1": {
+        "inst_alon_19_punch1": {
             "release_rate": 208,
             "envelope": "voice",
-            "sound": "elon_19_punch1"
+            "sound": "alon_19_punch1"
         },
-        "inst_elon_1A_punch2": {
+        "inst_alon_1A_punch2": {
             "release_rate": 208,
             "envelope": "voice",
-            "sound": "elon_1A_punch2"
+            "sound": "alon_1A_punch2"
         },
-        "inst_elon_1B_punch3": {
+        "inst_alon_1B_punch3": {
             "release_rate": 208,
             "envelope": "voice",
-            "sound": "elon_1B_punch3"
+            "sound": "alon_1B_punch3"
         },
-        "inst_elon_1C_mamamia": {
+        "inst_alon_1C_mamamia": {
             "release_rate": 208,
             "envelope": "voice",
-            "sound": "elon_1C_mamamia"
+            "sound": "alon_1C_mamamia"
         },
-        "inst_elon_1D_groundpound": {
+        "inst_alon_1D_groundpound": {
             "release_rate": 208,
             "envelope": "voice",
-            "sound": "elon_1D_groundpound"
+            "sound": "alon_1D_groundpound"
         },
-        "inst_elon_1E_drowning": {
+        "inst_alon_1E_drowning": {
             "release_rate": 208,
             "envelope": "voice",
-            "sound": "elon_1E_drowning"
+            "sound": "alon_1E_drowning"
         },
-        "inst_elon_1F_doh": {
+        "inst_alon_1F_doh": {
             "release_rate": 208,
             "envelope": "voice",
-            "sound": "elon_1F_doh"
+            "sound": "alon_1F_doh"
         },
-        "inst_elon_20_gameover": {
+        "inst_alon_20_gameover": {
             "release_rate": 208,
             "envelope": "voice",
-            "sound": "elon_20_gameover"
+            "sound": "alon_20_gameover"
         },
-        "inst_elon_21_twirl": {
+        "inst_alon_21_twirl": {
             "release_rate": 208,
             "envelope": "voice",
-            "sound": "elon_21_twirl"
+            "sound": "alon_21_twirl"
         },
         "inst_all_22_snore3": {
             "release_rate": 208,
             "envelope": "voice",
             "sound": "all_22_snore3"
         },
-        "inst_elon_23_tired": {
+        "inst_alon_23_tired": {
             "release_rate": 208,
             "envelope": "voice",
-            "sound": "elon_23_tired"
+            "sound": "alon_23_tired"
         }
     },
     "instrument_list": [
-        "inst_elon_00_jump1",
-        "inst_elon_01_jump2",
-        "inst_elon_02_jump3",
-        "inst_elon_03_hoohoo",
-        "inst_elon_04_yahoo",
-        "inst_elon_05_waha",
-        "inst_elon_06_yippee",
-        "inst_elon_07_uh",
-        "inst_elon_08_hrmm",
-        "inst_elon_09_wah2",
-        "inst_elon_0A_whoa",
-        "inst_elon_0B_eeuh",
-        "inst_elon_0C_attacked",
-        "inst_elon_0D_ooof",
-        "inst_elon_0E_herewego",
-        "inst_elon_0F_yawn",
+        "inst_alon_00_jump1",
+        "inst_alon_01_jump2",
+        "inst_alon_02_jump3",
+        "inst_alon_03_hoohoo",
+        "inst_alon_04_yahoo",
+        "inst_alon_05_waha",
+        "inst_alon_06_yippee",
+        "inst_alon_07_uh",
+        "inst_alon_08_hrmm",
+        "inst_alon_09_wah2",
+        "inst_alon_0A_whoa",
+        "inst_alon_0B_eeuh",
+        "inst_alon_0C_attacked",
+        "inst_alon_0D_ooof",
+        "inst_alon_0E_herewego",
+        "inst_alon_0F_yawn",
         "inst_all_10_snore1",
         "inst_all_11_snore2",
-        "inst_elon_12_waaaooow",
-        "inst_elon_13_haha",
-        "inst_elon_14_uh2",
-        "inst_elon_15_onfire",
-        "inst_elon_16_dying",
-        "inst_elon_17_pant",
-        "inst_elon_18_cough",
-        "inst_elon_19_punch1",
-        "inst_elon_1A_punch2",
-        "inst_elon_1B_punch3",
-        "inst_elon_1C_mamamia",
-        "inst_elon_1D_groundpound",
-        "inst_elon_1E_drowning",
-        "inst_elon_1F_doh",
-        "inst_elon_20_gameover",
-        "inst_elon_21_twirl",
+        "inst_alon_12_waaaooow",
+        "inst_alon_13_haha",
+        "inst_alon_14_uh2",
+        "inst_alon_15_onfire",
+        "inst_alon_16_dying",
+        "inst_alon_17_pant",
+        "inst_alon_18_cough",
+        "inst_alon_19_punch1",
+        "inst_alon_1A_punch2",
+        "inst_alon_1B_punch3",
+        "inst_alon_1C_mamamia",
+        "inst_alon_1D_groundpound",
+        "inst_alon_1E_drowning",
+        "inst_alon_1F_doh",
+        "inst_alon_20_gameover",
+        "inst_alon_21_twirl",
         "inst_all_22_snore3",
-        "inst_elon_23_tired"
+        "inst_alon_23_tired"
     ]
 }

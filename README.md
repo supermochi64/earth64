@@ -4,7 +4,7 @@
 builds that area (its buildings, streets, trees, water and terrain, textured with the satellite
 photo) into a Super Mario 64 ROM that plays in any N64 emulator. Mario moves exactly like in the
 original game (the movement code is untouched). There are cars to drive, a jet to fly, people in
-the streets, weapons, and four characters to play: Mario, Dario, Trump or Elon.
+the streets, weapons, and four characters to play: Mario, Bario, Dump or Alon.
 
 Everything runs in your browser. Nothing is installed and nothing is uploaded.
 
@@ -98,7 +98,7 @@ Settings that matter:
 
 ## Playing
 
-- **Characters:** after the logo, pick Mario, Dario, Trump or Elon with left/right and A. Each has
+- **Characters:** after the logo, pick Mario, Bario, Dump or Alon with left/right and A. Each has
   their own model and voice; your choice is saved. To switch later, pause and choose **CHARACTER**
   (on foot).
 - **Cars:** walk up to a car and press B to drive. Z gets out.
@@ -190,7 +190,7 @@ node tools/fetch_scene.mjs --bbox 48.2073,16.3700,48.2096,16.3743 --name Stephan
 node tools/generate.mjs --scene out/scenes/stephansplatz --rom "Super Mario 64 (USA).z64" --out out/roms/stephansplatz.z64
 ```
 
-`generate.mjs` also takes `--character dario|trump|elon`, `--music NAME` and `--world` (a streamed
+`generate.mjs` also takes `--character bario|dump|alon`, `--music NAME` and `--world` (a streamed
 world); the comment at the top of `tools/generate.mjs` lists every option.
 
 ## Hosting

@@ -8,7 +8,7 @@
 //   node tests/chars/shoes_test.mjs [ids...]
 import { PART, xform } from '../../tools/chars/modelkit/rig.mjs';
 
-const IDS = process.argv.slice(2).length ? process.argv.slice(2) : ['dario', 'trump', 'elon'];
+const IDS = process.argv.slice(2).length ? process.argv.slice(2) : ['bario', 'dump', 'alon'];
 const SLOTS = { l_foot: 'mario_left_foot', r_foot: 'mario_right_foot' };
 
 export function shoeCheck(ch, part) {

@@ -4,7 +4,7 @@
 // pound, ledge grab) next to Mario at the same scale. Also a joint-gap check: every frame of the extreme animations
 // rendered with back faces in magenta (a hole or a flipped triangle shows as magenta pixels).
 //
-//   node tools/chars/modelkit/preview/sheet.mjs dario [trump elon] [--lineup] [--qa]
+//   node tools/chars/modelkit/preview/sheet.mjs bario [dump alon] [--lineup] [--qa]
 // Needs a local decomp tree for Mario's animations and his reference mesh ($E64_DECOMP); writes out/chars/models/.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -144,4 +144,4 @@ for (const id of ids) {
   await sheet(id);
   if (flag('--qa')) await qa(id);
 }
-if (flag('--lineup')) await lineup(ids.length ? ids : ['dario', 'trump', 'elon']);
+if (flag('--lineup')) await lineup(ids.length ? ids : ['bario', 'dump', 'alon']);

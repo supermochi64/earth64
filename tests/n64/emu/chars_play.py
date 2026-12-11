@@ -17,7 +17,7 @@ import e64lib as E  # noqa: E402
 rom, out = sys.argv[1], sys.argv[2]
 os.makedirs(out, exist_ok=True)
 probes = json.load(open(rom[:-4] + ".probes.json"))
-CHARS = ["mario", "dario", "trump", "elon"]
+CHARS = ["mario", "bario", "dump", "alon"]
 SPOTS = [-330, -110, 110, 330]
 ACT = dict(IDLE=0x0C400201, WALKING=0x04000440, JUMP=0x03000880, DOUBLE_JUMP=0x03000881, TRIPLE_JUMP=0x01000882,
            LONG_JUMP=0x03000888, PUNCHING=0x00800380, MOVE_PUNCHING=0x00800457, LEDGE_GRAB=0x0800034B, FREEFALL=0x0100088C)

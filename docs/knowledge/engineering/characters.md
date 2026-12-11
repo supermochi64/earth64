@@ -67,5 +67,5 @@ what we learned the hard way building the swap, the select screen and their test
 - Pressing B next to a parked car gets in instead of punching: punch where nothing is near (the spawn).
 - Measured 2026-12-07: mupen64plus HLE (`mupen_fps.py`, stephansplatz, 8 views) 30.0 mean / 30.0 min for all four;
   `chars_play.py` 30 at the spawn in four directions on stephansplatz, manhattan_midtown and hallstatt for all four.
-  ares (`ares_fps.py`, stephansplatz, 4 views): Mario 29.9 mean / 29.8 min, Dario 29.8 / 29.4 (measured before the last model pass;
+  ares (`ares_fps.py`, stephansplatz, 4 views): Mario 29.9 mean / 29.8 min, Bario 29.8 / 29.4 (measured before the last model pass;
   ~1100 triangles a character).

@@ -48,7 +48,7 @@ before the weapons' and eats the press.
   dash's path move with a seamless world's frame). `e64_car_level_init`: `e64_weapons_level_init` (effects cleared,
   the tube full; the selected weapon stays: the engine segment's bss is loaded once, at boot).
 
-All four characters move on Mario's skeleton, so the same joints, poses and places work for Dario, Trump and Elon.
+All four characters move on Mario's skeleton, so the same joints, poses and places work for Bario, Dump and Alon.
 
 ## The holster
 
@@ -125,7 +125,7 @@ no bar.
 ## The air spin's pose
 
 It was the Shoggoth pose `KP_SPIN` over `MARIO_ANIM_TWIRL`: arms straight out like a T. A first redo over
-`MARIO_ANIM_GROUND_POUND` (its tuck) was rejected: the knees came up in front of the face (Trump's and Elon's trousers
+`MARIO_ANIM_GROUND_POUND` (its tuck) was rejected: the knees came up in front of the face (Dump's and Alon's trousers
 two dark blocks over it, Mario's legs above his head), a crumpled ball. Now `sKtSpinPose` over
 `MARIO_ANIM_DOUBLE_JUMP_RISE` (upright, the knees bent a little under him; `KT_SPIN_ANIM`): the torso turned 35 deg
 into the spin and leaning in 10, the sword arm out at shoulder height with the blade trailing the turn, the left fist

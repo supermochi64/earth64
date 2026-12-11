@@ -2,7 +2,7 @@
 // Hand close-ups of the characters next to vanilla Mario (dev tool, software render on Mario's skeleton): one row per
 // character, one column per pose -- idle fists from the front, the side and the back, running (open hands), the
 // punch, open hands, the peace sign (star dance), the cap in the hand.
-//   node tools/chars/hands_sheet.mjs [out.png] [ids...]     (default: mario dario trump elon)
+//   node tools/chars/hands_sheet.mjs [out.png] [ids...]     (default: mario bario dump alon)
 // Reads Mario's lists and animations from the decomp ($E64_DECOMP): local use only, never commit or publish it.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -14,7 +14,7 @@ import { loadAnim, A_POSE_ANIM, pose, PART_INDEX } from './mario_ref.mjs';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
 const out = args[0] && args[0].endsWith('.png') ? args.shift() : path.resolve(HERE, '../../out/chars/hands_sheet.png');
-const ids = args.length ? args : ['mario', 'dario', 'trump', 'elon'];
+const ids = args.length ? args : ['mario', 'bario', 'dump', 'alon'];
 // at: the hands' height; yaw 0 = in front of the character
 const POSES = [
   { label: 'idle', anim: 'IDLE_HEAD_LEFT' },

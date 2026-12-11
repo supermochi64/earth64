@@ -19,85 +19,85 @@
         ]
     },
     "instruments": {
-        "inst_trump_00_jump1": {
+        "inst_bario_00_jump1": {
             "release_rate": 208,
             "envelope": "voice",
-            "sound": "trump_00_jump1"
+            "sound": "bario_00_jump1"
         },
-        "inst_trump_01_jump2": {
+        "inst_bario_01_jump2": {
             "release_rate": 208,
             "envelope": "voice",
-            "sound": "trump_01_jump2"
+            "sound": "bario_01_jump2"
         },
-        "inst_trump_02_jump3": {
+        "inst_bario_02_jump3": {
             "release_rate": 208,
             "envelope": "voice",
-            "sound": "trump_02_jump3"
+            "sound": "bario_02_jump3"
         },
-        "inst_trump_03_hoohoo": {
+        "inst_bario_03_hoohoo": {
             "release_rate": 208,
             "envelope": "voice",
-            "sound": "trump_03_hoohoo"
+            "sound": "bario_03_hoohoo"
         },
-        "inst_trump_04_yahoo": {
+        "inst_bario_04_yahoo": {
             "release_rate": 208,
             "envelope": "voice",
-            "sound": "trump_04_yahoo"
+            "sound": "bario_04_yahoo"
         },
-        "inst_trump_05_waha": {
+        "inst_bario_05_waha": {
             "release_rate": 208,
             "envelope": "voice",
-            "sound": "trump_05_waha"
+            "sound": "bario_05_waha"
         },
-        "inst_trump_06_yippee": {
+        "inst_bario_06_yippee": {
             "release_rate": 208,
             "envelope": "voice",
-            "sound": "trump_06_yippee"
+            "sound": "bario_06_yippee"
         },
-        "inst_trump_07_uh": {
+        "inst_bario_07_uh": {
             "release_rate": 208,
             "envelope": "voice",
-            "sound": "trump_07_uh"
+            "sound": "bario_07_uh"
         },
-        "inst_trump_08_hrmm": {
+        "inst_bario_08_hrmm": {
             "release_rate": 208,
             "envelope": "voice",
-            "sound": "trump_08_hrmm"
+            "sound": "bario_08_hrmm"
         },
-        "inst_trump_09_wah2": {
+        "inst_bario_09_wah2": {
             "release_rate": 208,
             "envelope": "voice",
-            "sound": "trump_09_wah2"
+            "sound": "bario_09_wah2"
         },
-        "inst_trump_0A_whoa": {
+        "inst_bario_0A_whoa": {
             "release_rate": 208,
             "envelope": "voice",
-            "sound": "trump_0A_whoa"
+            "sound": "bario_0A_whoa"
         },
-        "inst_trump_0B_eeuh": {
+        "inst_bario_0B_eeuh": {
             "release_rate": 208,
             "envelope": "voice",
-            "sound": "trump_0B_eeuh"
+            "sound": "bario_0B_eeuh"
         },
-        "inst_trump_0C_attacked": {
+        "inst_bario_0C_attacked": {
             "release_rate": 208,
             "envelope": "voice",
-            "sound": "trump_0C_attacked"
+            "sound": "bario_0C_attacked"
         },
-        "inst_trump_0D_ooof": {
+        "inst_bario_0D_ooof": {
             "release_rate": 208,
             "envelope": "voice",
-            "sound": "trump_0D_ooof"
+            "sound": "bario_0D_ooof"
         },
-        "inst_trump_0E_herewego": {
+        "inst_bario_0E_herewego": {
             "release_rate": 208,
             "envelope": "voice",
-            "sound": "trump_0E_herewego"
+            "sound": "bario_0E_herewego"
         },
-        "inst_trump_0F_yawn": {
+        "inst_bario_0F_yawn": {
             "release_rate": 208,
             "envelope": "voice",
-            "sound": "trump_0F_yawn"
+            "sound": "bario_0F_yawn"
         },
         "inst_all_10_snore1": {
             "release_rate": 208,
@@ -109,133 +109,133 @@
             "envelope": "voice",
             "sound": "all_11_snore2"
         },
-        "inst_trump_12_waaaooow": {
+        "inst_bario_12_waaaooow": {
             "release_rate": 208,
             "envelope": "voice",
-            "sound": "trump_12_waaaooow"
+            "sound": "bario_12_waaaooow"
         },
-        "inst_trump_13_haha": {
+        "inst_bario_13_haha": {
             "release_rate": 208,
             "envelope": "voice",
-            "sound": "trump_13_haha"
+            "sound": "bario_13_haha"
         },
-        "inst_trump_14_uh2": {
+        "inst_bario_14_uh2": {
             "release_rate": 208,
             "envelope": "voice",
-            "sound": "trump_14_uh2"
+            "sound": "bario_14_uh2"
         },
-        "inst_trump_15_onfire": {
+        "inst_bario_15_onfire": {
             "release_rate": 208,
             "envelope": "voice",
-            "sound": "trump_15_onfire"
+            "sound": "bario_15_onfire"
         },
-        "inst_trump_16_dying": {
+        "inst_bario_16_dying": {
             "release_rate": 208,
             "envelope": "voice",
-            "sound": "trump_16_dying"
+            "sound": "bario_16_dying"
         },
-        "inst_trump_17_pant": {
+        "inst_bario_17_pant": {
             "release_rate": 208,
             "envelope": "voice",
-            "sound": "trump_17_pant"
+            "sound": "bario_17_pant"
         },
-        "inst_trump_18_cough": {
+        "inst_bario_18_cough": {
             "release_rate": 208,
             "envelope": "voice",
-            "sound": "trump_18_cough"
+            "sound": "bario_18_cough"
         },
-        "inst_trump_19_punch1": {
+        "inst_bario_19_punch1": {
             "release_rate": 208,
             "envelope": "voice",
-            "sound": "trump_19_punch1"
+            "sound": "bario_19_punch1"
         },
-        "inst_trump_1A_punch2": {
+        "inst_bario_1A_punch2": {
             "release_rate": 208,
             "envelope": "voice",
-            "sound": "trump_1A_punch2"
+            "sound": "bario_1A_punch2"
         },
-        "inst_trump_1B_punch3": {
+        "inst_bario_1B_punch3": {
             "release_rate": 208,
             "envelope": "voice",
-            "sound": "trump_1B_punch3"
+            "sound": "bario_1B_punch3"
         },
-        "inst_trump_1C_mamamia": {
+        "inst_bario_1C_mamamia": {
             "release_rate": 208,
             "envelope": "voice",
-            "sound": "trump_1C_mamamia"
+            "sound": "bario_1C_mamamia"
         },
-        "inst_trump_1D_groundpound": {
+        "inst_bario_1D_groundpound": {
             "release_rate": 208,
             "envelope": "voice",
-            "sound": "trump_1D_groundpound"
+            "sound": "bario_1D_groundpound"
         },
-        "inst_trump_1E_drowning": {
+        "inst_bario_1E_drowning": {
             "release_rate": 208,
             "envelope": "voice",
-            "sound": "trump_1E_drowning"
+            "sound": "bario_1E_drowning"
         },
-        "inst_trump_1F_doh": {
+        "inst_bario_1F_doh": {
             "release_rate": 208,
             "envelope": "voice",
-            "sound": "trump_1F_doh"
+            "sound": "bario_1F_doh"
         },
-        "inst_trump_20_gameover": {
+        "inst_bario_20_gameover": {
             "release_rate": 208,
             "envelope": "voice",
-            "sound": "trump_20_gameover"
+            "sound": "bario_20_gameover"
         },
-        "inst_trump_21_twirl": {
+        "inst_bario_21_twirl": {
             "release_rate": 208,
             "envelope": "voice",
-            "sound": "trump_21_twirl"
+            "sound": "bario_21_twirl"
         },
         "inst_all_22_snore3": {
             "release_rate": 208,
             "envelope": "voice",
             "sound": "all_22_snore3"
         },
-        "inst_trump_23_tired": {
+        "inst_bario_23_tired": {
             "release_rate": 208,
             "envelope": "voice",
-            "sound": "trump_23_tired"
+            "sound": "bario_23_tired"
         }
     },
     "instrument_list": [
-        "inst_trump_00_jump1",
-        "inst_trump_01_jump2",
-        "inst_trump_02_jump3",
-        "inst_trump_03_hoohoo",
-        "inst_trump_04_yahoo",
-        "inst_trump_05_waha",
-        "inst_trump_06_yippee",
-        "inst_trump_07_uh",
-        "inst_trump_08_hrmm",
-        "inst_trump_09_wah2",
-        "inst_trump_0A_whoa",
-        "inst_trump_0B_eeuh",
-        "inst_trump_0C_attacked",
-        "inst_trump_0D_ooof",
-        "inst_trump_0E_herewego",
-        "inst_trump_0F_yawn",
+        "inst_bario_00_jump1",
+        "inst_bario_01_jump2",
+        "inst_bario_02_jump3",
+        "inst_bario_03_hoohoo",
+        "inst_bario_04_yahoo",
+        "inst_bario_05_waha",
+        "inst_bario_06_yippee",
+        "inst_bario_07_uh",
+        "inst_bario_08_hrmm",
+        "inst_bario_09_wah2",
+        "inst_bario_0A_whoa",
+        "inst_bario_0B_eeuh",
+        "inst_bario_0C_attacked",
+        "inst_bario_0D_ooof",
+        "inst_bario_0E_herewego",
+        "inst_bario_0F_yawn",
         "inst_all_10_snore1",
         "inst_all_11_snore2",
-        "inst_trump_12_waaaooow",
-        "inst_trump_13_haha",
-        "inst_trump_14_uh2",
-        "inst_trump_15_onfire",
-        "inst_trump_16_dying",
-        "inst_trump_17_pant",
-        "inst_trump_18_cough",
-        "inst_trump_19_punch1",
-        "inst_trump_1A_punch2",
-        "inst_trump_1B_punch3",
-        "inst_trump_1C_mamamia",
-        "inst_trump_1D_groundpound",
-        "inst_trump_1E_drowning",
-        "inst_trump_1F_doh",
-        "inst_trump_20_gameover",
-        "inst_trump_21_twirl",
+        "inst_bario_12_waaaooow",
+        "inst_bario_13_haha",
+        "inst_bario_14_uh2",
+        "inst_bario_15_onfire",
+        "inst_bario_16_dying",
+        "inst_bario_17_pant",
+        "inst_bario_18_cough",
+        "inst_bario_19_punch1",
+        "inst_bario_1A_punch2",
+        "inst_bario_1B_punch3",
+        "inst_bario_1C_mamamia",
+        "inst_bario_1D_groundpound",
+        "inst_bario_1E_drowning",
+        "inst_bario_1F_doh",
+        "inst_bario_20_gameover",
+        "inst_bario_21_twirl",
         "inst_all_22_snore3",
-        "inst_trump_23_tired"
+        "inst_bario_23_tired"
     ]
 }

@@ -30,7 +30,7 @@ SRC = os.path.join(HERE, "..", "..", "src", "earth64")
 OUT_DATA = os.path.join(SRC, "e64_chardata_hudheads.c")
 OUT_INC = os.path.join(SRC, "model", "hud_heads.inc.c")
 # E64CharId order (e64_chars.h): the picture each head is cut from (heads/art/<pick>.png)
-PICKS = [("mario", "mario"), ("dario", "dario_1"), ("trump", "trump_1"), ("elon", "elon_2")]
+PICKS = [("mario", "mario"), ("bario", "bario_1"), ("dump", "dump_1"), ("alon", "alon_2")]
 N, T, STEP = 63, 32, 31          # the picture's texels a side (2 tiles of 32 sharing one column), a tile, its step
 MARGIN = 3                       # clear texels round the ink before the outline grows into them
 OUTLINE = (42, 20, 4)            # the outline's colour (hudkit.c's coin / star outline)

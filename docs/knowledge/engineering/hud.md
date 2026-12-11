@@ -177,7 +177,7 @@ shoggoth) is the same author's own, so its art and code are ported as they are.
 - **Lives heads**: one glossy 63 x 63 RGBA32 picture per character (2 x 2 tiles of 32 sharing a seam row/column,
   `hud_picture_tiles`), the ink the star's height (12-13 px in the compact grid; 17 before), its left edge on the
   left margin, no shadow (the hack's).
-  Mario's is Shoggoth's head (`tools/shoggoth/hud_icon_art/mario_head.png` there); Dario's, Trump's and Elon's were
+  Mario's is Shoggoth's head (`tools/shoggoth/hud_icon_art/mario_head.png` there); Bario's, Dump's and Alon's were
   painted with two references, Shoggoth's head (the style) and a 512 px render of the character's in-game
   head (`tools/chars/preview.mjs` posed at yaw 35: the likeness), generated offline (two variants each);
   `build_heads.py` keys them (real alpha, or flat green keyed like Shoggoth's), drops specks (largest

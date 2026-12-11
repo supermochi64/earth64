@@ -1,6 +1,6 @@
-# Character models (Dario, Trump, Elon on Mario's skeleton)
+# Character models (Bario, Dump, Alon on Mario's skeleton)
 
-Code: `tools/chars/models/{dario,trump,elon}.mjs` (the models; `build()` returns the contract of
+Code: `tools/chars/models/{bario,dump,alon}.mjs` (the models; `build()` returns the contract of
 `docs/CHARACTERS.md`, `character()` the modelkit object for previews), `tools/chars/modelkit/` (the modelling
 kit: `kit.mjs` primitives + bind pose, `body.mjs` limbs / hands / shoes / eye patches / hair shells / decals, `face.mjs`
 eye textures, `paint.mjs` tiny AA painter, `png.mjs`, `rig.mjs` Mario's 20 animated parts), previews in
@@ -8,10 +8,10 @@ eye textures, `paint.mjs` tiny AA painter, `png.mjs`, `rig.mjs` Mario's 20 anima
 converter to display lists, the swap, the select screen belong to the character system (`tools/chars/build.mjs`, `base/src/earth64/`).
 
 ```sh
-node tools/chars/modelkit/preview/sheet.mjs dario trump elon --qa --lineup   # out/chars/models/*_sheet.png, *_gaps.png, lineup.png
-node tools/chars/build.mjs trump                                             # the converter's check: triangles, KB, warnings
+node tools/chars/modelkit/preview/sheet.mjs bario dump alon --qa --lineup   # out/chars/models/*_sheet.png, *_gaps.png, lineup.png
+node tools/chars/build.mjs dump                                             # the converter's check: triangles, KB, warnings
 node tools/chars/build.mjs                                                   # all -> base/src/earth64/e64_chardata_*.c
-python3 tests/chars/sheet.py out/base/earth64-base.z64 trump                 # in the game: out/chars/sheet_trump.png
+python3 tests/chars/sheet.py out/base/earth64-base.z64 dump                 # in the game: out/chars/sheet_dump.png
 ```
 `tests/chars/sheet.py` picks the character on the select screen and pins the test camera (`gE64DebugCam`) around
 him: front, 3/4, side, back, face, then walk, run, jump, punch, kick, long jump, backflip, ground pound. Run one
@@ -45,7 +45,7 @@ the user's ROM) at run time; nothing of Mario is written into the repository.
   is a slab). Glasses: two in-plane ribbon rims (torus with 2 sides), a bridge, temples.
 - **Hair**: `hairShell` = a shell over the skull whose radius rolls *into* the skull along a hairline curve (per
   azimuth, `hairline()`), so there is no rim to look into from below; the skull is cut only well under the hair. Curls
-  (Dario), the swoop (Trump) and the quiff (Elon) are extra blobs on top.
+  (Bario), the swoop (Dump) and the quiff (Alon) are extra blobs on top.
 - Colours are flat materials (one Lights1 each in the game): triangles get one colour (`Shape.paint` splits shared
   vertices), smooth normals across colour borders.
 
@@ -53,7 +53,7 @@ the user's ROM) at run time; nothing of Mario is written into the repository.
 
 - Contract: <= 1100 triangles for the default set (one head + eyes, fists), <= 56 KB per character. Mario's own high
   poly set is 752 triangles in the decomp count (935 with the converter's count of his keys).
-- Now: Dario 1099, Trump 1099, Elon 946 triangles; 34-37 KB each (four eye textures of 2 KB).
+- Now: Bario 1099, Dump 1099, Alon 946 triangles; 34-37 KB each (four eye textures of 2 KB).
 - Where triangles go: a 6-sided limb capsule with one round end = 30-36; a fist 52; a shoe 54; a head shell 90; hair
   60-200. Mario spends 20 on a shin; seg 5-6 limbs look right at game distance.
 
@@ -71,15 +71,15 @@ the user's ROM) at run time; nothing of Mario is written into the repository.
 - A ribbon torus with its two points along the face normal is edge-on from the front: put them in the plane.
 - A decal strip lifted over the *analytic* surface floats over the *faceted* mesh by the facet sag (r(1 - cos(180/seg))
   = ~6 units on a 9-segment torso), so from the side you look under it. Give strips that are seen from the side
-  (shirt V, tie) walls deeper than the sag (`faceStrip(..., lift, depth)` with depth = lift + 8). Trump's gap pixels
+  (shirt V, tie) walls deeper than the sag (`faceStrip(..., lift, depth)` with depth = lift + 8). Dump's gap pixels
   went from 4913 to 352 with this.
 - A tie lifted along the surface normal folds under the belly where the normal turns down; lift it along a
   forward-leaning normal and end it above the bottom of the torso.
 - The gap check is hole-accurate since pass 4: front faces are drawn first, then a back face paints magenta only where
   the game (which culls it) would show the background or something more than 25 units behind. Before that, coincident
-  double-sided ribbons (the glasses) and folds in front of the skin counted as holes (Dario 19819 px -> 997).
+  double-sided ribbons (the glasses) and folds in front of the skin counted as holes (Bario 19819 px -> 997).
 - A hair shell wider than the skull at the temples shows its tucked inside past the silhouette (a notch in the hair
-  outline seen from the front): keep the shell's side radius within ~2 units of the skull's (Elon: 112 vs 110).
+  outline seen from the front): keep the shell's side radius within ~2 units of the skull's (Alon: 112 vs 110).
 - **Units**: the contract's meshes are in GAME units (Mario ~154 tall); the converter multiplies by 4 to the decomp's
   units. The kit models in decomp units (the joint offsets of Mario's geo), so `Character.export()` divides by 4.
   The first in-game build had every part 4x too big (a giant head over a jagged body) while every software preview
@@ -93,7 +93,7 @@ the user's ROM) at run time; nothing of Mario is written into the repository.
   ENVIRONMENT, like the FADEA combiners). The whites are unlit texels then (always the same white).
 - **Hems**: painting the trousers / sweater border on a 4-ring hip blob by triangle centroid gives a zigzag skirt from
   behind. `hips()` builds two blobs that meet on a ring at the hem height.
-- Pale colours wash out under SM64's light (ambient half + diffuse, clamped): Trump's hair 0xf0c862 lit to almost
+- Pale colours wash out under SM64's light (ambient half + diffuse, clamped): Dump's hair 0xf0c862 lit to almost
   white on top; 0xe6b84e keeps its gold.
 
 ## Quality pass (2026-12-07, after a contact-sheet review)
@@ -112,29 +112,29 @@ the user's ROM) at run time; nothing of Mario is written into the repository.
   flip the diagonal on the -x half (not with `twist` or `phase`).
 - **Hair texture with geometry**: `hairTufts()` lays long flat blobs on the hair ellipsoid, swept along a direction
   (back and a little up), painted lighter on top and darker underneath. Sunk a few units into the shell they read as
-  strands / waves; lifted they read as spikes. Elon's helmet became a swept top this way (8 tufts, ~160 tris);
-  Trump's flat top a golden wave (5 strands behind the roll).
+  strands / waves; lifted they read as spikes. Alon's helmet became a swept top this way (8 tufts, ~160 tris);
+  Dump's flat top a golden wave (5 strands behind the roll).
 - **Tuck depth vs the skull**: the tuck ring sits at `tuck` x the hair radii. Where the hair centre is behind the
-  skull's (Trump: hair z -8, skull z 10), the tuck at 0.86 stayed 19 units outside the skull at the nape and you saw
-  into the shell from below in flips. 0.78 (drop 0.14) halved Trump's gap pixels.
+  skull's (Dump: hair z -8, skull z 10), the tuck at 0.86 stayed 19 units outside the skull at the nape and you saw
+  into the shell from below in flips. 0.78 (drop 0.14) halved Dump's gap pixels.
 - **Open eyes**: `lidLine` is where the lid line crosses the eye (fraction of ry above the centre). 0.45 read sleepy
-  on Trump; 0.72 with ry 24 and the iris centred reads friendly and awake.
+  on Dump; 0.72 with ry 24 and the iris centred reads friendly and awake.
 - **LODs and memory**: lod 0 and 1 share the high head (the medium set only has a cheaper body), lod 1 and 2 share the
   medium body, every LOD shares the hips; the low head reuses the high head's eye textures through `floatPatch` on the
   same UV rect. Mesh objects identical across LODs are emitted once by the converter (kit caches: put / mesh / tex).
-- Gap check totals after this pass (preview, all of Mario's animations, 6 views): Dario 485 -> 83 px, Trump 2148 ->
-  196, Elon 658 -> 28; the worst single view is 6 px.
+- Gap check totals after this pass (preview, all of Mario's animations, 6 views): Bario 485 -> 83 px, Dump 2148 ->
+  196, Alon 658 -> 28; the worst single view is 6 px.
 
 ## Likeness pass
 
-- **A forward lip reads as a cap's brim.** Trump's earlier hair (a roll along the front edge, at forehead height)
+- **A forward lip reads as a cap's brim.** Dump's earlier hair (a roll along the front edge, at forehead height)
   read as a golden helmet with a brim. The swoop is volume ABOVE the forehead: `hairShell2`'s `offset(d)` moves the
   upper part UP (non-radial; radial `extra` pushes the front forward and makes the brim), the front hairline goes
   high (elevation 0.74) so the forehead shows, and the wave is a tall thin elliptical tube (`tube` radii
   [vertical, depth]) sunk into the shell's top front, slanting up from his right temple to his left.
 - **A low camera sees under an overhang.** Any forward offset near the hairline hides the forehead from the game's
   camera (it sits at chest height); keep the forward push at the crest only.
-- **A receding hairline is a silhouette.** Elon read generic while the hair covered the full width of the head; an
+- **A receding hairline is a silhouette.** Alon read generic while the hair covered the full width of the head; an
   M-shaped hairline (temples at elevation 0.76, the centre 0.62, the sides 0.4) with a quiff rising at the front
   centre (offset, ~50 units) and short tight sides is what reads as him, with a wide lopsided grin and a square chin.
 - **Tufts on an edge poke out.** `hairTufts` blobs placed at or below the hairline, or on a high-curvature crest,

@@ -2,7 +2,7 @@
 // The character converter: tools/chars/models/<id>.mjs (docs/CHARACTERS.md) -> F3DEX2 display lists for the base.
 //
 //   node tools/chars/build.mjs            all characters -> base/src/earth64/e64_chardata.c (+ e64_charmap.h)
-//   node tools/chars/build.mjs dario      check one model: triangles / bytes per key, warnings (writes nothing)
+//   node tools/chars/build.mjs bario      check one model: triangles / bytes per key, warnings (writes nothing)
 //
 // Output: one C file compiled into its own ROM segment at 0x06000000 (sm64.ld.patch "e64chars"): every character's
 // vertices, Lights1, geometry and per-key display lists, the metal variants, the HUD icon (32x32 RGBA16, rendered

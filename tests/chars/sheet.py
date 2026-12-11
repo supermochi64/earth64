@@ -3,7 +3,7 @@
 character -> the test tools' camera (gE64DebugCam) around him: front, 3/4, side, back, the face; then moves (walk,
 run, jump, punch, long jump, backflip, ground pound) shot from the side. One emulator run per character.
 -> out/chars/sheet_<id>.png (+ the single shots in out/chars/game/<id>/)
-usage: sheet.py ROM [id ...]   (ids: mario dario trump elon; default all but mario)"""
+usage: sheet.py ROM [id ...]   (ids: mario bario dump alon; default all but mario)"""
 import math
 import os
 import sys
@@ -13,9 +13,9 @@ import e64lib as E
 from e64lib import H, T
 from PIL import Image, ImageDraw
 
-NAMES = ["mario", "dario", "trump", "elon"]
+NAMES = ["mario", "bario", "dump", "alon"]
 rom = sys.argv[1]
-ids = [a for a in sys.argv[2:]] or ["dario", "trump", "elon"]
+ids = [a for a in sys.argv[2:]] or ["bario", "dump", "alon"]
 OUT = os.path.join(E.OUT, "chars")
 # HANDS=1: only the hand close-ups -> out/chars/hands_<id>[_<tag>].png (HANDS_TAG)
 HANDS = os.environ.get("HANDS") == "1"

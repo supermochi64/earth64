@@ -5,7 +5,7 @@ import { pathToFileURL, fileURLToPath } from 'node:url';
 import { PARTS, PART_INDEX, EYES, DL_PART, A_POSE_ANIM, pose, rigidInverse, xform, xdir } from './rig.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-export const CHAR_IDS = ['mario', 'dario', 'trump', 'elon'];
+export const CHAR_IDS = ['mario', 'bario', 'dump', 'alon'];
 
 // ---------------------------------------------------------------------------------------------- keys
 export const BODY_KEYS = [

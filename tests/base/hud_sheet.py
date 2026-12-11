@@ -18,7 +18,7 @@ rom, out = args[0], args[1]
 NCH = int(sys.argv[sys.argv.index("--chars") + 1]) if "--chars" in sys.argv else 4
 os.makedirs(out, exist_ok=True)
 res = E.Result("hud_sheet")
-NAMES = ["mario", "dario", "trump", "elon"]
+NAMES = ["mario", "bario", "dump", "alon"]
 
 
 def shot(h, name):

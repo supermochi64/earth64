@@ -16,7 +16,7 @@ export const HEADER_SIZE_V3 = 0x100;
 export const MAX_PLANE_SPOTS = 8;
 // who the player starts as (header 0xFC, v3 headers; the base's select screen opens on it until the save has a
 // choice of its own: base/src/earth64/e64_chars.c, docs/CHARACTERS.md)
-export const CHARACTERS = ['mario', 'dario', 'trump', 'elon'];
+export const CHARACTERS = ['mario', 'bario', 'dump', 'alon'];
 export function charIndex(c) {
   const i = typeof c === 'number' ? c : CHARACTERS.indexOf(String(c || 'mario').toLowerCase());
   return i > 0 && i < CHARACTERS.length ? i : 0;

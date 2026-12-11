@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """A generated ROM with another starting character (docs/CHARACTERS.md): the blob header's word 0xFC (version 3+
 headers; what `tools/generate.mjs --character` writes) set in a copy, the boot checksum fixed, the ELF copied along.
-   python3 tests/n64/emu/chars_rom.py out/roms/<name>.z64 dario [OUT.z64]   (default out/roms/<name>_dario.z64)"""
+   python3 tests/n64/emu/chars_rom.py out/roms/<name>.z64 bario [OUT.z64]   (default out/roms/<name>_bario.z64)"""
 import os
 import shutil
 import struct
@@ -11,7 +11,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.append(os.path.join(HERE, "..", "..", "base"))
 from n64rom import fix_crc  # noqa: E402
 
-CHARS = ["mario", "dario", "trump", "elon"]
+CHARS = ["mario", "bario", "dump", "alon"]
 
 
 def blob_rom_of(path):

@@ -1,5 +1,5 @@
 {
- "dario": {
+ "bario": {
   "jump1": {
    "take": "jump1_t0.flac"
   },
@@ -105,7 +105,7 @@
    "take": "tired_c2.flac"
   }
  },
- "trump": {
+ "dump": {
   "jump1": {
    "take": "jump1_t1.flac",
    "fixed": true
@@ -219,7 +219,7 @@
    "take": "tired_t0.flac"
   }
  },
- "elon": {
+ "alon": {
   "jump1": {
    "take": "jump1_t1.flac"
   },

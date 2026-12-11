@@ -1,7 +1,7 @@
 /*
  * Earth 64: the characters' own voices (docs/CHARACTERS.md "The voice", docs/knowledge/engineering/voices.md).
  *
- * Dario, Trump and Elon each have a voice bank of their own (sound/sound_banks/27..29_e64_voice_<id>.json, made by
+ * Bario, Dump and Alon each have a voice bank of their own (sound/sound_banks/27..29_e64_voice_<id>.json, made by
  * base/tools/voices/make_voices.py: designed TTS voices + DSP, no recording of anyone). The banks are NOT in the
  * sound player's bank list, so nothing loads them with the sequence: only the bank of the character being played is
  * in RAM, in sE64VoiceBuf (outside the audio heap: no persistent-pool budget, and an audio reset cannot drop it).

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""The characters' own voices (docs/CHARACTERS.md "The voice", base/src/earth64/e64_voice.c): for Dario, Trump and
-Elon in turn (picked on the select screen, through a game over like test_chars), every vanilla voice sound that has
+"""The characters' own voices (docs/CHARACTERS.md "The voice", base/src/earth64/e64_voice.c): for Bario, Dump and
+Alon in turn (picked on the select screen, through a game over like test_chars), every vanilla voice sound that has
 a slot is played (gE64SoundTest) and the note the sound player opens must be the character's own: its bank is the
 character's voice bank (0x27..0x29, in our buffer, not in the audio heap), its sample is that slot's instrument (no
 two slots share one, no Mario sample), and it sounds (the envelope opens). Lines without a slot stay dropped. Then
@@ -18,7 +18,7 @@ rom = sys.argv[1]
 out = sys.argv[2] if len(sys.argv) > 2 and __name__ == "__main__" else os.path.join(E.OUT, "tests", "voices")
 os.makedirs(out, exist_ok=True)
 save = os.path.join(out, "save")
-NAMES = ["mario", "dario", "trump", "elon"]
+NAMES = ["mario", "bario", "dump", "alon"]
 res = E.Result("voices")
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 MAP = open(os.path.join(ROOT, "base", "src", "earth64", "e64_voicemap.h")).read()

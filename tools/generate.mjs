@@ -2,7 +2,7 @@
 // Scene -> ROM from the command line (the same code the browser runs).
 //   node tools/generate.mjs --scene out/scenes/<name> --rom "<Super Mario 64 (USA).z64>" --out out/roms/<name>.z64
 //        [--bps out/roms/<name>.bps | --bps none] [--blob out/roms/<name>.blob] [--preview out/preview/<name>]
-//        [--world [--mpu 0.01] [--region-size 8192]] [--base-dir DIR (earth64-base.bps + base.json, default web/base)] [--max-surfaces N] [--tex-scale K] [--max-triangles N] [--detail N] [--detail-json '{"buildingFarLod":24}' (level.js detail.* overrides, for experiments)] [--no-fog] [--no-map] [--name TEXT] [--character mario|dario|trump|elon (who the select screen starts on)] [--music NAME|SEQ (the level's music: web/js/n64/music.js; default the Earth 64 theme)] [--quiet]
+//        [--world [--mpu 0.01] [--region-size 8192]] [--base-dir DIR (earth64-base.bps + base.json, default web/base)] [--max-surfaces N] [--tex-scale K] [--max-triangles N] [--detail N] [--detail-json '{"buildingFarLod":24}' (level.js detail.* overrides, for experiments)] [--no-fog] [--no-map] [--name TEXT] [--character mario|bario|dump|alon (who the select screen starts on)] [--music NAME|SEQ (the level's music: web/js/n64/music.js; default the Earth 64 theme)] [--quiet]
 // Without --rom (or when web/base has no base patch yet) it builds and validates the blob only.
 import fs from 'node:fs';
 import path from 'node:path';

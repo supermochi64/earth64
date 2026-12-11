@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Earth 64: the characters' voice banks, from the picked TTS takes (docs/knowledge/engineering/voices.md).
 
-    python3 base/tools/voices/make_voices.py [--preview DIR] [--only dario,..]
+    python3 base/tools/voices/make_voices.py [--preview DIR] [--only bario,..]
 
 Inputs (all in the repo, so this step runs offline and gives the same files every time):
   base/tools/voices/lines.json       slots, lines, deliveries, the designed voices' descriptions
@@ -38,7 +38,7 @@ GRUNT_RATE, LINE_RATE = 11025, 13000          # ROM: grunts (max <= 0.6 s) and s
 TICKS = 96.0                                  # sound player: tempo 120 x 48 ticks a beat
 FIRST_SOUND = 0x40
 FIRST_BANK = 0x27                             # 00..25 vanilla, 26_e64, then ours (sorted file names)
-CHARS = ["dario", "trump", "elon"]            # = E64_CHAR_DARIO.. (1..3)
+CHARS = ["bario", "dump", "alon"]            # = E64_CHAR_BARIO.. (1..3)
 
 
 # ---------------------------------------------------------------------------------------------------- files
@@ -378,7 +378,7 @@ def write_map(slots, buf_bytes, path):
 static const u8 sE64VoiceSlotOf[64] = {
 %s
 };
-// character (0 Mario, 1 Dario, 2 Trump, 3 Elon) -> its voice bank id (sound_data.ctl)
+// character (0 Mario, 1 Bario, 2 Dump, 3 Alon) -> its voice bank id (sound_data.ctl)
 static const u8 sE64VoiceBankOf[4] = { 0, 0x%02X, 0x%02X, 0x%02X };
 
 #endif

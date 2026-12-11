@@ -1665,7 +1665,7 @@ void hud_map_icon(s32 id, f32 x, f32 y, f32 k, f32 ux, f32 uy) {
 
 /* the lives' heads (2026-12-08), sharp, as in the Shoggoth World hack's HUD:
    one glossy 63 x 63 RGBA32 picture per character in 2 x 2 tiles (base/tools/hud_icons/build_heads.py: Mario's
-   is the Shoggoth World hack's head, Dario's, Trump's and Elon's painted in its style), in the ROM only (segment
+   is the Shoggoth World hack's head, Bario's, Dump's and Alon's painted in its style), in the ROM only (segment
    e64icons, e64_chardata_hudheads.c). Only the current character's 16 KB are in RAM, DMA'd when he changes; drawn as
    filtered triangles at the screen's full resolution (hud_picture_tiles: a texture rectangle is sampled at 320x240).
    In the compact HUD at Shoggoth's head's size: its 64-texel head drawn 10 px square at the cell's top + 1, i.e. the

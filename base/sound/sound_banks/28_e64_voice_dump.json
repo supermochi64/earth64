@@ -19,85 +19,85 @@
         ]
     },
     "instruments": {
-        "inst_dario_00_jump1": {
+        "inst_dump_00_jump1": {
             "release_rate": 208,
             "envelope": "voice",
-            "sound": "dario_00_jump1"
+            "sound": "dump_00_jump1"
         },
-        "inst_dario_01_jump2": {
+        "inst_dump_01_jump2": {
             "release_rate": 208,
             "envelope": "voice",
-            "sound": "dario_01_jump2"
+            "sound": "dump_01_jump2"
         },
-        "inst_dario_02_jump3": {
+        "inst_dump_02_jump3": {
             "release_rate": 208,
             "envelope": "voice",
-            "sound": "dario_02_jump3"
+            "sound": "dump_02_jump3"
         },
-        "inst_dario_03_hoohoo": {
+        "inst_dump_03_hoohoo": {
             "release_rate": 208,
             "envelope": "voice",
-            "sound": "dario_03_hoohoo"
+            "sound": "dump_03_hoohoo"
         },
-        "inst_dario_04_yahoo": {
+        "inst_dump_04_yahoo": {
             "release_rate": 208,
             "envelope": "voice",
-            "sound": "dario_04_yahoo"
+            "sound": "dump_04_yahoo"
         },
-        "inst_dario_05_waha": {
+        "inst_dump_05_waha": {
             "release_rate": 208,
             "envelope": "voice",
-            "sound": "dario_05_waha"
+            "sound": "dump_05_waha"
         },
-        "inst_dario_06_yippee": {
+        "inst_dump_06_yippee": {
             "release_rate": 208,
             "envelope": "voice",
-            "sound": "dario_06_yippee"
+            "sound": "dump_06_yippee"
         },
-        "inst_dario_07_uh": {
+        "inst_dump_07_uh": {
             "release_rate": 208,
             "envelope": "voice",
-            "sound": "dario_07_uh"
+            "sound": "dump_07_uh"
         },
-        "inst_dario_08_hrmm": {
+        "inst_dump_08_hrmm": {
             "release_rate": 208,
             "envelope": "voice",
-            "sound": "dario_08_hrmm"
+            "sound": "dump_08_hrmm"
         },
-        "inst_dario_09_wah2": {
+        "inst_dump_09_wah2": {
             "release_rate": 208,
             "envelope": "voice",
-            "sound": "dario_09_wah2"
+            "sound": "dump_09_wah2"
         },
-        "inst_dario_0A_whoa": {
+        "inst_dump_0A_whoa": {
             "release_rate": 208,
             "envelope": "voice",
-            "sound": "dario_0A_whoa"
+            "sound": "dump_0A_whoa"
         },
-        "inst_dario_0B_eeuh": {
+        "inst_dump_0B_eeuh": {
             "release_rate": 208,
             "envelope": "voice",
-            "sound": "dario_0B_eeuh"
+            "sound": "dump_0B_eeuh"
         },
-        "inst_dario_0C_attacked": {
+        "inst_dump_0C_attacked": {
             "release_rate": 208,
             "envelope": "voice",
-            "sound": "dario_0C_attacked"
+            "sound": "dump_0C_attacked"
         },
-        "inst_dario_0D_ooof": {
+        "inst_dump_0D_ooof": {
             "release_rate": 208,
             "envelope": "voice",
-            "sound": "dario_0D_ooof"
+            "sound": "dump_0D_ooof"
         },
-        "inst_dario_0E_herewego": {
+        "inst_dump_0E_herewego": {
             "release_rate": 208,
             "envelope": "voice",
-            "sound": "dario_0E_herewego"
+            "sound": "dump_0E_herewego"
         },
-        "inst_dario_0F_yawn": {
+        "inst_dump_0F_yawn": {
             "release_rate": 208,
             "envelope": "voice",
-            "sound": "dario_0F_yawn"
+            "sound": "dump_0F_yawn"
         },
         "inst_all_10_snore1": {
             "release_rate": 208,
@@ -109,133 +109,133 @@
             "envelope": "voice",
             "sound": "all_11_snore2"
         },
-        "inst_dario_12_waaaooow": {
+        "inst_dump_12_waaaooow": {
             "release_rate": 208,
             "envelope": "voice",
-            "sound": "dario_12_waaaooow"
+            "sound": "dump_12_waaaooow"
         },
-        "inst_dario_13_haha": {
+        "inst_dump_13_haha": {
             "release_rate": 208,
             "envelope": "voice",
-            "sound": "dario_13_haha"
+            "sound": "dump_13_haha"
         },
-        "inst_dario_14_uh2": {
+        "inst_dump_14_uh2": {
             "release_rate": 208,
             "envelope": "voice",
-            "sound": "dario_14_uh2"
+            "sound": "dump_14_uh2"
         },
-        "inst_dario_15_onfire": {
+        "inst_dump_15_onfire": {
             "release_rate": 208,
             "envelope": "voice",
-            "sound": "dario_15_onfire"
+            "sound": "dump_15_onfire"
         },
-        "inst_dario_16_dying": {
+        "inst_dump_16_dying": {
             "release_rate": 208,
             "envelope": "voice",
-            "sound": "dario_16_dying"
+            "sound": "dump_16_dying"
         },
-        "inst_dario_17_pant": {
+        "inst_dump_17_pant": {
             "release_rate": 208,
             "envelope": "voice",
-            "sound": "dario_17_pant"
+            "sound": "dump_17_pant"
         },
-        "inst_dario_18_cough": {
+        "inst_dump_18_cough": {
             "release_rate": 208,
             "envelope": "voice",
-            "sound": "dario_18_cough"
+            "sound": "dump_18_cough"
         },
-        "inst_dario_19_punch1": {
+        "inst_dump_19_punch1": {
             "release_rate": 208,
             "envelope": "voice",
-            "sound": "dario_19_punch1"
+            "sound": "dump_19_punch1"
         },
-        "inst_dario_1A_punch2": {
+        "inst_dump_1A_punch2": {
             "release_rate": 208,
             "envelope": "voice",
-            "sound": "dario_1A_punch2"
+            "sound": "dump_1A_punch2"
         },
-        "inst_dario_1B_punch3": {
+        "inst_dump_1B_punch3": {
             "release_rate": 208,
             "envelope": "voice",
-            "sound": "dario_1B_punch3"
+            "sound": "dump_1B_punch3"
         },
-        "inst_dario_1C_mamamia": {
+        "inst_dump_1C_mamamia": {
             "release_rate": 208,
             "envelope": "voice",
-            "sound": "dario_1C_mamamia"
+            "sound": "dump_1C_mamamia"
         },
-        "inst_dario_1D_groundpound": {
+        "inst_dump_1D_groundpound": {
             "release_rate": 208,
             "envelope": "voice",
-            "sound": "dario_1D_groundpound"
+            "sound": "dump_1D_groundpound"
         },
-        "inst_dario_1E_drowning": {
+        "inst_dump_1E_drowning": {
             "release_rate": 208,
             "envelope": "voice",
-            "sound": "dario_1E_drowning"
+            "sound": "dump_1E_drowning"
         },
-        "inst_dario_1F_doh": {
+        "inst_dump_1F_doh": {
             "release_rate": 208,
             "envelope": "voice",
-            "sound": "dario_1F_doh"
+            "sound": "dump_1F_doh"
         },
-        "inst_dario_20_gameover": {
+        "inst_dump_20_gameover": {
             "release_rate": 208,
             "envelope": "voice",
-            "sound": "dario_20_gameover"
+            "sound": "dump_20_gameover"
         },
-        "inst_dario_21_twirl": {
+        "inst_dump_21_twirl": {
             "release_rate": 208,
             "envelope": "voice",
-            "sound": "dario_21_twirl"
+            "sound": "dump_21_twirl"
         },
         "inst_all_22_snore3": {
             "release_rate": 208,
             "envelope": "voice",
             "sound": "all_22_snore3"
         },
-        "inst_dario_23_tired": {
+        "inst_dump_23_tired": {
             "release_rate": 208,
             "envelope": "voice",
-            "sound": "dario_23_tired"
+            "sound": "dump_23_tired"
         }
     },
     "instrument_list": [
-        "inst_dario_00_jump1",
-        "inst_dario_01_jump2",
-        "inst_dario_02_jump3",
-        "inst_dario_03_hoohoo",
-        "inst_dario_04_yahoo",
-        "inst_dario_05_waha",
-        "inst_dario_06_yippee",
-        "inst_dario_07_uh",
-        "inst_dario_08_hrmm",
-        "inst_dario_09_wah2",
-        "inst_dario_0A_whoa",
-        "inst_dario_0B_eeuh",
-        "inst_dario_0C_attacked",
-        "inst_dario_0D_ooof",
-        "inst_dario_0E_herewego",
-        "inst_dario_0F_yawn",
+        "inst_dump_00_jump1",
+        "inst_dump_01_jump2",
+        "inst_dump_02_jump3",
+        "inst_dump_03_hoohoo",
+        "inst_dump_04_yahoo",
+        "inst_dump_05_waha",
+        "inst_dump_06_yippee",
+        "inst_dump_07_uh",
+        "inst_dump_08_hrmm",
+        "inst_dump_09_wah2",
+        "inst_dump_0A_whoa",
+        "inst_dump_0B_eeuh",
+        "inst_dump_0C_attacked",
+        "inst_dump_0D_ooof",
+        "inst_dump_0E_herewego",
+        "inst_dump_0F_yawn",
         "inst_all_10_snore1",
         "inst_all_11_snore2",
-        "inst_dario_12_waaaooow",
-        "inst_dario_13_haha",
-        "inst_dario_14_uh2",
-        "inst_dario_15_onfire",
-        "inst_dario_16_dying",
-        "inst_dario_17_pant",
-        "inst_dario_18_cough",
-        "inst_dario_19_punch1",
-        "inst_dario_1A_punch2",
-        "inst_dario_1B_punch3",
-        "inst_dario_1C_mamamia",
-        "inst_dario_1D_groundpound",
-        "inst_dario_1E_drowning",
-        "inst_dario_1F_doh",
-        "inst_dario_20_gameover",
-        "inst_dario_21_twirl",
+        "inst_dump_12_waaaooow",
+        "inst_dump_13_haha",
+        "inst_dump_14_uh2",
+        "inst_dump_15_onfire",
+        "inst_dump_16_dying",
+        "inst_dump_17_pant",
+        "inst_dump_18_cough",
+        "inst_dump_19_punch1",
+        "inst_dump_1A_punch2",
+        "inst_dump_1B_punch3",
+        "inst_dump_1C_mamamia",
+        "inst_dump_1D_groundpound",
+        "inst_dump_1E_drowning",
+        "inst_dump_1F_doh",
+        "inst_dump_20_gameover",
+        "inst_dump_21_twirl",
         "inst_all_22_snore3",
-        "inst_dario_23_tired"
+        "inst_dump_23_tired"
     ]
 }

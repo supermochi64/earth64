@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Listen to the characters' own voices in the game (docs/knowledge/engineering/voices.md): for Mario, Dario, Trump
-and Elon in turn (picked on the select screen through a game over, as test_voices.py does) the sound player plays
+"""Listen to the characters' own voices in the game (docs/knowledge/engineering/voices.md): for Mario, Bario, Dump
+and Alon in turn (picked on the select screen through a game over, as test_voices.py does) the sound player plays
 their voice lines in the order a player hears them -- a jump sequence (single, double, triple jump, twirl, punches,
 ground pound), a star (here we go, yahoo, haha), getting hurt (attacked, oof, fire, falling, drowning) and a death
 (dying, game over) -- and the emulated audio is written as WAVs (mupen64plus with the dumpaudio plugin; the level's
@@ -38,7 +38,7 @@ SCENES = {
     "death": ["dying", "gameover"],
     "sleep": ["tired", "yawn", "snore1", "snore2", "snore3"],
 }
-NAMES = ["mario", "dario", "trump", "elon"]
+NAMES = ["mario", "bario", "dump", "alon"]
 
 
 def written(h):

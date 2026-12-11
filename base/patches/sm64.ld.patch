@@ -93,21 +93,21 @@ index c88b5c0..f089368 100755
 +        BUILD_DIR/src/earth64/e64_chardata_font.o(.data*);
 +        BUILD_DIR/src/earth64/e64_chardata_font.o(.rodata*);
 +        . = ALIGN(0x10);
-+        _e64CharDarioStart = ABSOLUTE(.);
-+        BUILD_DIR/src/earth64/e64_chardata_dario.o(.data*);
-+        BUILD_DIR/src/earth64/e64_chardata_dario.o(.rodata*);
++        _e64CharBarioStart = ABSOLUTE(.);
++        BUILD_DIR/src/earth64/e64_chardata_bario.o(.data*);
++        BUILD_DIR/src/earth64/e64_chardata_bario.o(.rodata*);
 +        . = ALIGN(0x10);
-+        _e64CharDarioEnd = ABSOLUTE(.);
-+        _e64CharTrumpStart = ABSOLUTE(.);
-+        BUILD_DIR/src/earth64/e64_chardata_trump.o(.data*);
-+        BUILD_DIR/src/earth64/e64_chardata_trump.o(.rodata*);
++        _e64CharBarioEnd = ABSOLUTE(.);
++        _e64CharDumpStart = ABSOLUTE(.);
++        BUILD_DIR/src/earth64/e64_chardata_dump.o(.data*);
++        BUILD_DIR/src/earth64/e64_chardata_dump.o(.rodata*);
 +        . = ALIGN(0x10);
-+        _e64CharTrumpEnd = ABSOLUTE(.);
-+        _e64CharElonStart = ABSOLUTE(.);
-+        BUILD_DIR/src/earth64/e64_chardata_elon.o(.data*);
-+        BUILD_DIR/src/earth64/e64_chardata_elon.o(.rodata*);
++        _e64CharDumpEnd = ABSOLUTE(.);
++        _e64CharAlonStart = ABSOLUTE(.);
++        BUILD_DIR/src/earth64/e64_chardata_alon.o(.data*);
++        BUILD_DIR/src/earth64/e64_chardata_alon.o(.rodata*);
 +        . = ALIGN(0x10);
-+        _e64CharElonEnd = ABSOLUTE(.);
++        _e64CharAlonEnd = ABSOLUTE(.);
 +    }
 +    END_SEG(e64chars)
 +

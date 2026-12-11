@@ -1,22 +1,22 @@
-# Characters: Mario, Dario, Trump, Elon
+# Characters: Mario, Bario, Dump, Alon
 
 The offline game (the generated ROM) lets the player choose who to play: **Mario** (vanilla: his model comes from the
-user's own ROM at patch time, nothing of it is shipped) or one of our own models, **Dario**, **Trump** and **Elon**.
+user's own ROM at patch time, nothing of it is shipped) or one of our own models, **Bario**, **Dump** and **Alon**.
 Every character uses Mario's skeleton and Mario's animations, so every move, the cars and the plane work unchanged.
 
 | id | index | name in the HUD | model source |
 |---|---|---|---|
 | `mario` | 0 | MARIO | the user's ROM (vanilla `mario_geo`) |
-| `dario` | 1 | DARIO | `tools/chars/models/dario.mjs` |
-| `trump` | 2 | TRUMP | `tools/chars/models/trump.mjs` |
-| `elon`  | 3 | ELON  | `tools/chars/models/elon.mjs` |
+| `bario` | 1 | BARIO | `tools/chars/models/bario.mjs` |
+| `dump` | 2 | DUMP | `tools/chars/models/dump.mjs` |
+| `alon`  | 3 | ALON  | `tools/chars/models/alon.mjs` |
 
 Who owns what (two branches):
 - **CHARSYS** (branch `chars`): this contract, the converter `tools/chars/build.mjs`, the shared modelling kit
   `tools/chars/kit.mjs`, the previews, the base (runtime swap, select screen, HUD icon, save, pause menu, voice), the
-  web option, the tests. First real model: `dario.mjs` (a port of the online game's hero).
-- **CHARMODELS** (branch `charmodels`): `tools/chars/models/trump.mjs`, `tools/chars/models/elon.mjs`, and later
-  improvements to `dario.mjs`. Please touch nothing else without saying so here (append to "Notes between the
+  web option, the tests. First real model: `bario.mjs`.
+- **CHARMODELS** (branch `charmodels`): `tools/chars/models/dump.mjs`, `tools/chars/models/alon.mjs`, and later
+  improvements to `bario.mjs`. Please touch nothing else without saying so here (append to "Notes between the
   branches" at the end); CHARSYS merges `charmodels` into `chars`.
 
 ## The model contract: `tools/chars/models/<id>.mjs`
@@ -25,8 +25,8 @@ A model is a plain ES module (Node 22, no dependencies, deterministic: no Math.r
 
 ```js
 export const meta = {
-  id: 'dario',
-  name: 'DARIO',            // shown in the select screen and the pause menu: A-Z and space, <= 10 letters
+  id: 'bario',
+  name: 'BARIO',            // shown in the select screen and the pause menu: A-Z and space, <= 10 letters
   voice: { pitch: 1.0 },    // unused since the own voice banks (see "The voice"; docs/knowledge/engineering/voices.md)
 };
 export function build({ lod = 0 } = {}) {   // -> { dls: { <decomp DL name>: Mesh | Mesh[] | null } }
@@ -95,7 +95,7 @@ legs, feet. Everything else falls back.
 {
   part: 'torso',            // optional check: the part the key belongs to (see the table); the converter warns on a mismatch
   space: 'char',            // 'char' (default): character space, A-pose (below); 'local': the part's own frame
-                            // (game units, x along the bone from the joint: handy for hands, see dario.mjs)
+                            // (game units, x along the bone from the joint: handy for hands, see bario.mjs)
   positions: [x, y, z, ...],
   indices: [a, b, c, ...],  // triangles, counter-clockwise seen from outside (back faces are culled)
   color: [r, g, b],         // 0..255 for the whole mesh, or
@@ -149,7 +149,7 @@ skeleton, the animation loader and `pose(anim, frame)` for previews.
 
 ### Budgets (per character)
 
-- High-poly set (one of each key, the head with one eye state): aim for <= 1300 triangles (Mario: 935; Dario
+- High-poly set (one of each key, the head with one eye state): aim for <= 1300 triangles (Mario: 935; Bario
   v1: ~1500). Medium <= 900, low <= 600. Each extra eye state should be a small mesh, not another head.
 - All of the character's data (vertices, display lists, lights, textures, the HUD icon) <= 72 KB (`build.mjs`
   prints it): it is loaded into one buffer of the main pool while that character plays (the select screen holds
@@ -159,8 +159,8 @@ skeleton, the animation loader and `pose(anim, frame)` for previews.
 ### Checking a model
 
 ```sh
-node tools/chars/build.mjs dario            # validate + convert: prints triangles / bytes per key, warnings
-node tools/chars/preview.mjs dario out/chars/preview_dario.png   # software previews: A-pose, idle, run, jump, punch, face
+node tools/chars/build.mjs bario            # validate + convert: prints triangles / bytes per key, warnings
+node tools/chars/preview.mjs bario out/chars/preview_bario.png   # software previews: A-pose, idle, run, jump, punch, face
 node tools/chars/preview.mjs mario ...      # the same views of vanilla Mario from the decomp (local comparison only)
 ```
 
@@ -177,14 +177,15 @@ software ones (local only).
 
 ## Sources for the models
 
-- **Dario**: after the hero of a companion web game (a procedural mesh; `DARIO`: chubby, big head, dense dark-brown curls, thin dark rectangular glasses,
-  warm smile, light stubble, navy crew-neck sweater over a pale-blue collar, dark chinos, white sneakers). The N64 port here is `tools/chars/models/dario.mjs` on the shared
-  kit `tools/chars/kit.mjs`.
-- **Trump**, **Elon**: CHARMODELS (caricatures, SM64 style).
+- **Bario**: a port of an earlier procedural character of ours (a lobed curly mop, chubby, big head, dense
+  dark-brown curls, thin dark rectangular glasses, warm smile, light stubble, navy crew-neck sweater over a pale-blue
+  collar, dark chinos, white sneakers). The N64 model is `tools/chars/models/bario.mjs` on the shared kit
+  `tools/chars/kit.mjs`.
+- **Dump**, **Alon**: CHARMODELS (caricatures, SM64 style).
 
 ## The runtime (base)
 
-Code: `base/src/earth64/e64_chars.{c,h}` (engine segment), the generated data `e64_chardata_{dario,trump,elon,stage,
+Code: `base/src/earth64/e64_chars.{c,h}` (engine segment), the generated data `e64_chardata_{bario,dump,alon,stage,
 font}.c` + `e64_charmap.h` (from `tools/chars/build.mjs`; the font from `tools/hud_fonts/build_hud_fonts.py`), patches
 `levels__intro__script.c`, `src__game__ingame_menu.c`, `src__game__level_update.c`, `src__game__save_file.c`,
 `src__game__hud.c`, `src__audio__external.c`, `sm64.ld`. After changing a model: `node tools/chars/build.mjs` (all),
@@ -197,7 +198,7 @@ eye textures, the 32x32 and 16x16 HUD heads, `struct E64CharData` (name, voice p
 `icon`, `icon16`). The metal lists are the same triangles with Mario's metal material (`gE64MetalMat`, copied at run
 time from `mario_metal_butt` in the user's ROM up to its first `G_DL`: nothing of Mario is in our ROM). All of it is linked
 into one ROM segment `e64chars` at virtual 0x06000000 (`sm64.ld` patch): the select stage, the select font, then
-Dario, Trump, Elon, each bracketed by `_e64Char<X>Start/End` symbols.
+Bario, Dump, Alon, each bracketed by `_e64Char<X>Start/End` symbols.
 
 **In a level: one character in RAM.** `e64_set_mario_pos` calls `e64_char_level_load()` before the page cache is
 sized: Mario = nothing to do (his own lists, no buffer). Otherwise the character's slice of `e64chars` (~35-38 KB) is
@@ -208,12 +209,12 @@ every display-list node (animated parts 0x019, display lists 0x01B, translation-
 `sE64CharRec` (544 nodes); its pointer is replaced with the character's list. The animations, the switches (caps,
 hands, eyes, LODs), every move, the car and the plane stay Mario's. The buffer comes out of the page cache, not the
 level pool: the pool before the cache is the same for every character (4,603,280 bytes free on stephansplatz), the
-cache is ~37 KB smaller (Mario 4,067,104; Dario 4,029,360; Trump 4,028,736; Elon 4,031,728).
+cache is ~37 KB smaller (Mario 4,067,104; Bario 4,029,360; Dump 4,028,736; Alon 4,031,728).
 
 **The select screen** (`e64_char_select_script`, a level script of its own, run from the intro script after the logo
 and after a game over -> logo): loads Mario's group 0 + `mario_geo` (the user's ROM), the whole `e64chars` segment
 (`LOAD_RAW` 6), the stage list (a round platform, SM64 vertex lighting), four static `GraphNodeObject`s sharing
-Mario's geo. Generated nodes between them re-patch the shared graph for each one (Mario, Dario, Trump, Elon left to
+Mario's geo. Generated nodes between them re-patch the shared graph for each one (Mario, Bario, Dump, Alon left to
 right) and set his body state (eyes, hands). Idle animation for all, the chosen one waves (or peace sign) on A with
 "Here we go". The camera eases to the cursor; left/right (stick or D-pad) moves, A picks, the name in the HUD font
 (Fredoka Bold, `E64F_EXT2`, loaded with the screen). Select pool ~33 KB, freed when the level loads. At power-on the
@@ -222,7 +223,7 @@ game on it (so demos and tests without a pad still boot into the map).
 
 **The save.** `gSaveBuffer.menuData[0].filler[0]` = character + 1 (0 = never chosen: the generator's starting
 character). Written on A. **The generator's starting character**: blob header word `0xFC` (headers of version 3+;
-`tools/generate.mjs --character dario|trump|elon`, the web page's "Character" option, default Mario); it only picks
+`tools/generate.mjs --character bario|dump|alon`, the web page's "Character" option, default Mario); it only picks
 where the cursor starts until the player chooses.
 
 **The pause menu**: the game's own panel (Z in the big map) gets a CHARACTER line (the last: line 4, or 5 when the
@@ -237,9 +238,9 @@ line 4, CHARACTER). `tests/base/test_pause.py` picks every line in every state (
 **The HUD head**: the lives counter and the camera HUD use `e64_char_icon()` (32x32 / 16x16 RGBA16 from the data);
 Mario keeps his own glyph.
 
-**The voice**: Mario keeps his own. Dario, Trump and Elon each have their own voice bank: 36 short lines, one per
+**The voice**: Mario keeps his own. Bario, Dump and Alon each have their own voice bank: 36 short lines, one per
 slot of Mario's voice (a grunt on the jumps, "Tremendous!" / "To Mars!" / "Exponential!" on the triple jump, "Yeah...
-okay!" as Elon's here-we-go, "Sad! Very sad." as Trump's death). They are impressions made by design (a TTS voice
+okay!" as Alon's here-we-go, "Sad! Very sad." as Dump's death). They are impressions made by design (a TTS voice
 designed from a text description of the vocal traits, then DSP), never a clone of a real voice. The bank loads into an
 8 KB buffer when the character is picked, outside the audio heap. `e64_char_filter_sound` remaps each vanilla voice
 id to the character's slot (0x40 + slot) and drops the Mario-only lines: the "It's-a me, Mario!" coin -> a plain
@@ -256,13 +257,13 @@ and long jump, punch, ledge grab, swim, the car, the frame rate, shots).
 
 - 2026-12-07 CHARSYS: contract v1 written. The kit (`tools/chars/kit.mjs`) and the preview tool follow within the
   next hour; until then a model can be written against the contract above and checked with `build.mjs` once it lands.
-- 2026-12-07 CHARMODELS: Dario, Trump and Elon are in `tools/chars/models/{dario,trump,elon}.mjs`. The CHARMODELS `dario.mjs`
+- 2026-12-07 CHARMODELS: Bario, Dump and Alon are in `tools/chars/models/{bario,dump,alon}.mjs`. The CHARMODELS `bario.mjs`
   replaced the v1 from `079f593` when `chars` was merged into `charmodels`; keep this one when merging `charmodels`. The models are
   built with a separate kit, `tools/chars/modelkit/` (bind pose, primitives, eye patches, hair shells; previews and the
   joint-gap check live in `modelkit/preview/sheet.mjs`), not with `tools/chars/kit.mjs`. Each model exports `meta`,
   `build()` (the contract: high-poly keys only, `space: 'local'`, no `lods`) and `character()` (the kit object, for
   the previews). Eye textures are 32x32 (superseded below: they are decals now, `combine: 'decal'`).
-  Only `eyes_front`, `half_closed`, `closed` and `dead` are given; the rest fall back. Budget: Dario 1099, Trump 1091, Elon ~950 triangles, 33-37 KB each.
+  Only `eyes_front`, `half_closed`, `closed` and `dead` are given; the rest fall back. Budget: Bario 1099, Dump 1091, Alon ~950 triangles, 33-37 KB each.
 - 2026-12-07 CHARMODELS (after merging `e289418`): in-game check done (`tests/chars/sheet.py` -> out/chars/sheet_<id>.png,
   a CHARMODELS script; `test_chars.py` passes except "a character's buffer comes out of the page cache only" (cacheSize 0 in
   the base test map), a CHARSYS item). Two CHARMODELS fixes touch CHARSYS files and are kept when merging:
@@ -270,24 +271,24 @@ and long jump, punch, ledge grab, swim, the car, the frame rate, shots).
   to the converter; (2) `tools/chars/build.mjs` now honours `texture.combine: 'decal'` (a LERP combiner: texel over
   the lit material by texel alpha, alpha from ENVIRONMENT) and `tools/chars/preview.mjs` draws it the same way. The
   eyes need it: a white patch with an opaque modulated texture shows a darker square in strong light (the shade
-  clamps at 1). `web/base/` is not committed on this branch (rebuild it from the CHARSYS tree). Final counts: Dario 1099, Trump 1099,
-  Elon 946 triangles; 34-37 KB each.
+  clamps at 1). `web/base/` is not committed on this branch (rebuild it from the CHARSYS tree). Final counts: Bario 1099, Dump 1099,
+  Alon 946 triangles; 34-37 KB each.
 
 - 2026-12-07 CHARMODELS (quality pass): all three reworked (concept sheets steered
-  the likeness): Elon swept tufted top, longer square-jawed face, heavy brows, smirk; Trump golden wave with strands
+  the likeness): Alon swept tufted top, longer square-jawed face, heavy brows, smirk; Dump golden wave with strands
   and highlights, side hair combed back in one volume, open friendly eyes, pursed mouth, suit lapels and shoulders;
-  Dario round glasses with a square rim section (read from the side), deeper curls with light / mid / dark, warmer face
+  Bario round glasses with a square rim section (read from the side), deeper curls with light / mid / dark, warmer face
   with cheeks. All: bigger eyes, clear nose and mouth, ears with an inner bowl, mitts with a thumb, shoes with soles,
-  collars and hems. `meta.lods: 3` on all three. Default-pose triangles lod 0 / 1 / 2: Dario 1681 / 1497 / 1071,
-  Trump 1549 / 1321 / 986, Elon 1443 / 1251 / 916; bytes in RAM 72 / 70 / 64 KB (all LODs, test_chars <= 80 KB).
+  collars and hems. `meta.lods: 3` on all three. Default-pose triangles lod 0 / 1 / 2: Bario 1681 / 1497 / 1071,
+  Dump 1549 / 1321 / 986, Alon 1443 / 1251 / 916; bytes in RAM 72 / 70 / 64 KB (all LODs, test_chars <= 80 KB).
   Kit changes for everyone: `blob()` mirrors its quad diagonals on the -x half (symmetric models come out symmetric),
   `hairShell2` / `hairTufts` in body.mjs. Checked on a generated hallstatt (water + ledges) with `chars_play.py`
   (swim, ledge grab, jumps, car, fps) for all three; gap check over all of Mario's animations max 6 px a view.
-- 2026-12-07 CHARMODELS (likeness pass): Trump's hair rebuilt as a tall swoop above a visible forehead (no brim),
+- 2026-12-07 CHARMODELS (likeness pass): Dump's hair rebuilt as a tall swoop above a visible forehead (no brim),
   a slanted wave rising to his left, lighter top; narrower friendly eyes, fuller jowls, the tie past the belt (its tip
-  on the hips part). Elon: broader longer face, square chin, M-shaped receding hairline with a front quiff, short
-  sides, wide lopsided grin, softer brows. Dario: bigger, looser curls. Default-pose triangles lod 0: Dario 1681,
-  Trump 1471, Elon 1389; RAM 72 / 67 / 63 KB. `hairShell2` has an `offset(d)` option (non-radial volume).
+  on the hips part). Alon: broader longer face, square chin, M-shaped receding hairline with a front quiff, short
+  sides, wide lopsided grin, softer brows. Bario: bigger, looser curls. Default-pose triangles lod 0: Bario 1681,
+  Dump 1471, Alon 1389; RAM 72 / 67 / 63 KB. `hairShell2` has an `offset(d)` option (non-radial volume).
 - 2026-12-08 CHARMODELS (release fix): new hands for all three (capsule thumb and fingers, three-finger open mitt,
-  chunky peace V; every hand state), Trump's tie tip no longer stands off the hips. RAM per character: Dario 76 KB,
-  Trump 72 KB, Elon 67 KB (<= 80 KB).
+  chunky peace V; every hand state), Dump's tie tip no longer stands off the hips. RAM per character: Bario 76 KB,
+  Dump 72 KB, Alon 67 KB (<= 80 KB).

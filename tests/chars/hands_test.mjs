@@ -12,7 +12,7 @@
 import { marioModel } from '../../tools/chars/mario_ref.mjs';
 import { loadModel, localModel } from '../../tools/chars/convert.mjs';
 
-const IDS = process.argv.slice(2).length ? process.argv.slice(2) : ['dario', 'trump', 'elon'];
+const IDS = process.argv.slice(2).length ? process.argv.slice(2) : ['bario', 'dump', 'alon'];
 const KEYS = ['mario_left_hand_closed', 'mario_left_hand_open', 'mario_right_hand_closed', 'mario_right_hand_open', 'mario_right_hand_peace', 'mario_right_hand_cap'];
 // the cap hand: Mario's list is the hand holding his cap; ours draws the open hand there (the cap is the game's own
 // object), so it is compared with Mario's open hand

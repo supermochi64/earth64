@@ -1,7 +1,7 @@
 {
- "_doc": "Earth 64 character voices (docs/knowledge/engineering/voices.md). One slot per distinct sound of Mario's voice bank; 'ids' = the vanilla SOUND_BANK_VOICE sound ids that play the slot for Dario/Trump/Elon (e64_chars.c remaps them to 0x40 + slot). 'say' = the line per character; 'how' = the delivery, appended to the character's voice description; 'max' = longest the clip may be (s), about Mario's own length. kind 'snore' slots are synthesised (make_voices.py), not spoken. The descriptions name vocal traits only, never a person: the voices are designed impressions, not clones.",
+ "_doc": "Earth 64 character voices (docs/knowledge/engineering/voices.md). One slot per distinct sound of Mario's voice bank; 'ids' = the vanilla SOUND_BANK_VOICE sound ids that play the slot for Bario/Dump/Alon (e64_chars.c remaps them to 0x40 + slot). 'say' = the line per character; 'how' = the delivery, appended to the character's voice description; 'max' = longest the clip may be (s), about Mario's own length. kind 'snore' slots are synthesised (make_voices.py), not spoken. The descriptions name vocal traits only, never a person: the voices are designed impressions, not clones.",
  "voices": {
-  "dario": {
+  "bario": {
    "seed": 4101,
    "design": "A friendly, chubby young man in his thirties speaking American English. Warm, soft, slightly high and bright tenor voice with a gentle nasal tone and clear, precise articulation. Speaks quickly and earnestly with nerdy, curious enthusiasm, a little breathless and excitable, like a kind scientist who just discovered something wonderful. Even when excited, his voice stays natural and warm, never squeaky.",
    "anchor": "Oh, this is wonderful! So, if we just scale it up a little more, it gets better and better. Honestly? It's really quite fascinating. Okay, let's go!",
@@ -19,7 +19,7 @@
     "nasal": 0.15
    }
   },
-  "trump": {
+  "dump": {
    "seed": 4202,
    "design": "A man in his late seventies from Queens, New York City, with a strong New York accent. A hoarse, gravelly, throaty voice with a pinched, nasal tone, as if talking through pursed lips; mid-low pitch that swoops up on emphasized words and falls at the end. Speaks in short, punchy bursts with huge emphatic stress and stretched-out vowels; boastful, supremely confident, a theatrical showman. Even when he exclaims, his voice stays low, chesty and rough, never high or squeaky.",
    "anchor": "Folks, this is going to be tremendous. Believe me. Nobody has ever seen a jump like this. Huge! A beautiful jump. Everybody says so. Wrong! Sad.",
@@ -38,7 +38,7 @@
     "warm": 2.0
    }
   },
-  "elon": {
+  "alon": {
    "seed": 4303,
    "design": "A man in his early fifties speaking American English with a faint South African accent. A medium-pitched, soft, slightly nasal and breathy voice, flat and deadpan. Speaks fast but hesitantly, with little stammers and pauses, and an awkward, giggly short laugh; a nerdy engineer who is understated, then suddenly excited. Even when excited, his voice stays in its normal low-medium range, never squeaky.",
    "anchor": "So, uh, the thing is... we're going to, um, go to Mars. Yeah. It's, uh, actually pretty straightforward, from a physics standpoint. Heh heh. Okay. Let's go.",
@@ -67,9 +67,9 @@
    "max": 0.35,
    "how": "He makes one short effortful grunt as he jumps, a single syllable.",
    "say": {
-    "dario": "Hup!",
-    "trump": "Hah!",
-    "elon": "Hup."
+    "bario": "Hup!",
+    "dump": "Hah!",
+    "alon": "Hup."
    }
   },
   {
@@ -81,9 +81,9 @@
    "max": 0.4,
    "how": "He makes one short, quick exclamation as he jumps.",
    "say": {
-    "dario": "Hop!",
-    "trump": "Huge!",
-    "elon": "Yep!"
+    "bario": "Hop!",
+    "dump": "Huge!",
+    "alon": "Yep!"
    }
   },
   {
@@ -97,9 +97,9 @@
    "max": 0.4,
    "how": "He makes one short, quick exclamation as he jumps.",
    "say": {
-    "dario": "Hey!",
-    "trump": "Whoo!",
-    "elon": "Hm!"
+    "bario": "Hey!",
+    "dump": "Whoo!",
+    "alon": "Hm!"
    }
   },
   {
@@ -111,9 +111,9 @@
    "max": 0.6,
    "how": "Excited and bouncy, he jumps a second time, higher.",
    "say": {
-    "dario": "Up we go!",
-    "trump": "Bigly!",
-    "elon": "Let's go!"
+    "bario": "Up we go!",
+    "dump": "Bigly!",
+    "alon": "Let's go!"
    }
   },
   {
@@ -128,9 +128,9 @@
    "max": 0.9,
    "how": "He exclaims with triumphant joy, flying high through the air.",
    "say": {
-    "dario": "Exponential!",
-    "trump": "Tremendous!",
-    "elon": "To Mars!"
+    "bario": "Exponential!",
+    "dump": "Tremendous!",
+    "alon": "To Mars!"
    }
   },
   {
@@ -142,9 +142,9 @@
    "max": 1.0,
    "how": "He exclaims happily, flying through the air.",
    "say": {
-    "dario": "Scaling!",
-    "trump": "So much winning!",
-    "elon": "Haha, epic!"
+    "bario": "Scaling!",
+    "dump": "So much winning!",
+    "alon": "Haha, epic!"
    }
   },
   {
@@ -156,9 +156,9 @@
    "max": 0.9,
    "how": "He cheers with delight.",
    "say": {
-    "dario": "Fascinating!",
-    "trump": "Beautiful!",
-    "elon": "That's awesome!"
+    "bario": "Fascinating!",
+    "dump": "Beautiful!",
+    "alon": "That's awesome!"
    }
   },
   {
@@ -171,9 +171,9 @@
    "max": 0.35,
    "how": "He grunts once, surprised, as he bumps into something.",
    "say": {
-    "dario": "Oof!",
-    "trump": "Ugh!",
-    "elon": "Uh-"
+    "bario": "Oof!",
+    "dump": "Ugh!",
+    "alon": "Uh-"
    }
   },
   {
@@ -186,9 +186,9 @@
    "max": 0.45,
    "how": "He strains briefly, lifting something heavy, a closed-mouth grunt.",
    "say": {
-    "dario": "Hnnn!",
-    "trump": "Hmmph!",
-    "elon": "Hrmm."
+    "bario": "Hnnn!",
+    "dump": "Hmmph!",
+    "alon": "Hrmm."
    }
   },
   {
@@ -201,9 +201,9 @@
    "max": 0.4,
    "how": "He throws something hard with a quick shout.",
    "say": {
-    "dario": "There!",
-    "trump": "Get out!",
-    "elon": "Yeet!"
+    "bario": "There!",
+    "dump": "Get out!",
+    "alon": "Yeet!"
    }
   },
   {
@@ -215,9 +215,9 @@
    "max": 0.7,
    "how": "He is startled, losing his balance at a ledge.",
    "say": {
-    "dario": "Whoa whoa!",
-    "trump": "Whoa, whoa!",
-    "elon": "Whoa, uh-"
+    "bario": "Whoa whoa!",
+    "dump": "Whoa, whoa!",
+    "alon": "Whoa, uh-"
    }
   },
   {
@@ -229,9 +229,9 @@
    "max": 0.55,
    "how": "He strains, pulling himself up onto a ledge, an effortful groan.",
    "say": {
-    "dario": "Nngh, up!",
-    "trump": "Hrrgh!",
-    "elon": "Nnngh."
+    "bario": "Nngh, up!",
+    "dump": "Hrrgh!",
+    "alon": "Nnngh."
    }
   },
   {
@@ -243,9 +243,9 @@
    "max": 1.0,
    "how": "He is hit and cries out in pain and protest.",
    "say": {
-    "dario": "Ouch!",
-    "trump": "Ow! Wrong!",
-    "elon": "Ow! Uh-"
+    "bario": "Ouch!",
+    "dump": "Ow! Wrong!",
+    "alon": "Ow! Uh-"
    }
   },
   {
@@ -257,9 +257,9 @@
    "max": 0.5,
    "how": "He is knocked down hard, the air pushed out of him.",
    "say": {
-    "dario": "Oof!",
-    "trump": "Oof!",
-    "elon": "Oof."
+    "bario": "Oof!",
+    "dump": "Oof!",
+    "alon": "Oof."
    }
   },
   {
@@ -271,9 +271,9 @@
    "max": 1.25,
    "how": "He celebrates proudly, ready for the next adventure.",
    "say": {
-    "dario": "Let's do this!",
-    "trump": "Tremendous, folks!",
-    "elon": "Yeah... okay!"
+    "bario": "Let's do this!",
+    "dump": "Tremendous, folks!",
+    "alon": "Yeah... okay!"
    }
   },
   {
@@ -285,9 +285,9 @@
    "max": 1.2,
    "how": "He yawns deeply and sleepily, a long drawn-out yawn sound with no words.",
    "say": {
-    "dario": "Ahhh-hmm...",
-    "trump": "Ahhhh... hmm.",
-    "elon": "Hahhh... mm."
+    "bario": "Ahhh-hmm...",
+    "dump": "Ahhhh... hmm.",
+    "alon": "Hahhh... mm."
    }
   },
   {
@@ -319,9 +319,9 @@
    "max": 1.5,
    "how": "He cries out in alarm, falling from a great height, a long fading cry.",
    "say": {
-    "dario": "Whoaaaa!",
-    "trump": "Noooooo!",
-    "elon": "Whoaaa-oh no!"
+    "bario": "Whoaaaa!",
+    "dump": "Noooooo!",
+    "alon": "Whoaaa-oh no!"
    }
   },
   {
@@ -334,9 +334,9 @@
    "max": 1.0,
    "how": "He laughs, pleased with himself.",
    "say": {
-    "dario": "Ha ha!",
-    "trump": "Ha! Beautiful.",
-    "elon": "Heh heh heh."
+    "bario": "Ha ha!",
+    "dump": "Ha! Beautiful.",
+    "alon": "Heh heh heh."
    }
   },
   {
@@ -348,9 +348,9 @@
    "max": 0.3,
    "how": "He makes a tiny grunt.",
    "say": {
-    "dario": "Hmf.",
-    "trump": "Uh.",
-    "elon": "Uh."
+    "bario": "Hmf.",
+    "dump": "Uh.",
+    "alon": "Uh."
    }
   },
   {
@@ -362,9 +362,9 @@
    "max": 1.1,
    "how": "His pants are on fire and he yelps frantically in pain.",
    "say": {
-    "dario": "Hot hot hot!",
-    "trump": "Hot! Very hot!",
-    "elon": "Ow ow ow, hot!"
+    "bario": "Hot hot hot!",
+    "dump": "Hot! Very hot!",
+    "alon": "Ow ow ow, hot!"
    }
   },
   {
@@ -376,9 +376,9 @@
    "max": 1.6,
    "how": "He collapses, defeated, a long sad groan fading away.",
    "say": {
-    "dario": "Oh no... ohhh.",
-    "trump": "Sad! Very sad.",
-    "elon": "Uh... oh no."
+    "bario": "Oh no... ohhh.",
+    "dump": "Sad! Very sad.",
+    "alon": "Uh... oh no."
    }
   },
   {
@@ -394,9 +394,9 @@
    "max": 0.55,
    "how": "He is out of breath and panting heavily, no words, just two quick breaths.",
    "say": {
-    "dario": "Hah... hah.",
-    "trump": "Hah... hah.",
-    "elon": "Hhh... hhh."
+    "bario": "Hah... hah.",
+    "dump": "Hah... hah.",
+    "alon": "Hhh... hhh."
    }
   },
   {
@@ -411,9 +411,9 @@
    "max": 0.6,
    "how": "He coughs once, short and dry.",
    "say": {
-    "dario": "Ahem!",
-    "trump": "Ahem!",
-    "elon": "Hm-hm."
+    "bario": "Ahem!",
+    "dump": "Ahem!",
+    "alon": "Hm-hm."
    }
   },
   {
@@ -425,9 +425,9 @@
    "max": 0.3,
    "how": "He punches with one sharp, short battle cry.",
    "say": {
-    "dario": "Hah!",
-    "trump": "Hah!",
-    "elon": "Hah!"
+    "bario": "Hah!",
+    "dump": "Hah!",
+    "alon": "Hah!"
    }
   },
   {
@@ -439,9 +439,9 @@
    "max": 0.4,
    "how": "He punches again with one sharp, short battle cry.",
    "say": {
-    "dario": "Hyah!",
-    "trump": "Boom!",
-    "elon": "Hyah!"
+    "bario": "Hyah!",
+    "dump": "Boom!",
+    "alon": "Hyah!"
    }
   },
   {
@@ -453,9 +453,9 @@
    "max": 0.4,
    "how": "He kicks with a sharp, short battle cry.",
    "say": {
-    "dario": "Hiya!",
-    "trump": "Bang!",
-    "elon": "Hup!"
+    "bario": "Hiya!",
+    "dump": "Bang!",
+    "alon": "Hup!"
    }
   },
   {
@@ -467,9 +467,9 @@
    "max": 0.8,
    "how": "He picks himself up, annoyed and dismayed.",
    "say": {
-    "dario": "Oh dear.",
-    "trump": "Terrible!",
-    "elon": "Oh, man."
+    "bario": "Oh dear.",
+    "dump": "Terrible!",
+    "alon": "Oh, man."
    }
   },
   {
@@ -481,9 +481,9 @@
    "max": 0.4,
    "how": "He slams down with one short, heavy grunt.",
    "say": {
-    "dario": "Hup!",
-    "trump": "Hmph!",
-    "elon": "Hmph!"
+    "bario": "Hup!",
+    "dump": "Hmph!",
+    "alon": "Hmph!"
    }
   },
   {
@@ -495,9 +495,9 @@
    "max": 1.1,
    "how": "He is running out of air underwater, gasping and gurgling in panic.",
    "say": {
-    "dario": "Blub... help!",
-    "trump": "Glub... help!",
-    "elon": "Blub, blub- uh-"
+    "bario": "Blub... help!",
+    "dump": "Glub... help!",
+    "alon": "Blub, blub- uh-"
    }
   },
   {
@@ -509,9 +509,9 @@
    "max": 0.55,
    "how": "He is annoyed at his own mistake.",
    "say": {
-    "dario": "Oops!",
-    "trump": "Wrong!",
-    "elon": "Not ideal."
+    "bario": "Oops!",
+    "dump": "Wrong!",
+    "alon": "Not ideal."
    }
   },
   {
@@ -523,9 +523,9 @@
    "max": 1.0,
    "how": "He says it slowly and gravely.",
    "say": {
-    "dario": "Game over. Hmm.",
-    "trump": "Game over. Sad!",
-    "elon": "Game over. Reboot."
+    "bario": "Game over. Hmm.",
+    "dump": "Game over. Sad!",
+    "alon": "Game over. Reboot."
    }
   },
   {
@@ -537,9 +537,9 @@
    "max": 0.5,
    "how": "He spins through the air, delighted.",
    "say": {
-    "dario": "Wheee!",
-    "trump": "Wheee!",
-    "elon": "Wheee!"
+    "bario": "Wheee!",
+    "dump": "Wheee!",
+    "alon": "Wheee!"
    }
   },
   {
@@ -561,9 +561,9 @@
    "max": 1.0,
    "how": "He is drowsy and sluggish.",
    "say": {
-    "dario": "So sleepy...",
-    "trump": "Low energy.",
-    "elon": "Need... sleep."
+    "bario": "So sleepy...",
+    "dump": "Low energy.",
+    "alon": "Need... sleep."
    }
   }
  ],

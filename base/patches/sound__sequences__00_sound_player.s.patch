@@ -30,7 +30,7 @@ index 9d7dd55..36c1d7e 100644
    sound_ref .sound_peach_for_mario
    sound_ref .sound_peach_mario2
  #endif
-+// Earth 64: entries 0x40.. = Dario's, Trump's and Elon's own voice lines, and their scripts (src/earth64/e64_voice.c)
++// Earth 64: entries 0x40.. = Bario's, Dump's and Alon's own voice lines, and their scripts (src/earth64/e64_voice.c)
 +#include "e64_voices.inc"
  
  .sound_mario_jump_hoo:

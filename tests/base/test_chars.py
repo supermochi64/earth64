@@ -17,7 +17,7 @@ rom = sys.argv[1]
 out = sys.argv[2] if len(sys.argv) > 2 and not sys.argv[2].startswith("--") else os.path.join(E.OUT, "tests", "chars")
 os.makedirs(out, exist_ok=True)
 save = os.path.join(out, "save")
-NAMES = ["mario", "dario", "trump", "elon"]
+NAMES = ["mario", "bario", "dump", "alon"]
 res = E.Result("chars")
 
 
@@ -155,7 +155,7 @@ def script(h):
     yield 30
     h.screenshot(os.path.join(out, "select_screen.png"))
     ram = {}
-    # Dario, Trump, Elon, then Mario again: each through a game over (the logo, the select screen)
+    # Bario, Dump, Alon, then Mario again: each through a game over (the logo, the select screen)
     for i, c in enumerate([1, 2, 3, 0]):
         if i > 0:
             yield from game_over(h)
@@ -177,7 +177,7 @@ def script(h):
             print("RAM: a character costs the page cache %d bytes" % d, flush=True)
             res.check("a character's buffer comes out of the page cache only", 0 < d <= 80 * 1024 and same, "%d" % d)
 
-    # Dario again, then the pause menu's CHARACTER: Elon, back at the same spot
+    # Bario again, then the pause menu's CHARACTER: Alon, back at the same spot
     yield from game_over(h)
     yield from wait_select(h)
     yield from pick(h, 1)
@@ -203,16 +203,16 @@ def script(h):
     yield 20
     p = E.pos(h)
     d = ((p[0] - spot[0]) ** 2 + (p[2] - spot[2]) ** 2) ** 0.5
-    res.check("back at the same spot as Elon", st(h)["current"] == 3 and d < 120 and E.in_level(h),
+    res.check("back at the same spot as Alon", st(h)["current"] == 3 and d < 120 and E.in_level(h),
               "spot %s now %s (%.0f)" % (tuple(int(v) for v in spot), tuple(int(v) for v in p), d))
     res.check("the lives kept", h.u8(h.syms["gMarioStates"] + 0xAD) == lives0, "%d" % h.u8(h.syms["gMarioStates"] + 0xAD))
-    h.screenshot(os.path.join(out, "back_at_spot_elon.png"))
+    h.screenshot(os.path.join(out, "back_at_spot_alon.png"))
 
 
 def script_reboot(h):
     ok = yield from wait_select(h)
     s = st(h)
-    res.check("reboot: the select screen starts on the saved character (Elon)", ok and s["saved"] == 4 and s["cursor"] == 3, str(s))
+    res.check("reboot: the select screen starts on the saved character (Alon)", ok and s["saved"] == 4 and s["cursor"] == 3, str(s))
     yield from T.tap(h, H.A, 3, 4)
     for _ in range(600):
         yield 1

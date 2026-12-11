@@ -11,7 +11,7 @@ from PIL import Image, ImageDraw, ImageFont
 src, dst = sys.argv[1], sys.argv[2]
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 FONT = os.path.join(ROOT, "tools", "hud_fonts", "Fredoka.ttf")
-CHARS = ["mario", "dario", "trump", "elon"]
+CHARS = ["mario", "bario", "dump", "alon"]
 BG = (24, 26, 32)
 W = 1720
 

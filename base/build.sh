@@ -116,6 +116,10 @@ rsync -c "$HERE/sound/sound_banks/26_e64.json" "$TREE/sound/sound_banks/26_e64.j
 mkdir -p "$TREE/sound/samples/sfx_e64_voices"
 rsync -rc --delete "$HERE/sound/samples/sfx_e64_voices/" "$TREE/sound/samples/sfx_e64_voices/"
 rsync -c "$HERE"/sound/sound_banks/2[789]_e64_voice_*.json "$TREE/sound/sound_banks/"
+# (a bank whose file was renamed in the source must go, or the old one is built in as well)
+for f in "$TREE"/sound/sound_banks/2[789]_e64_voice_*.json; do
+  [ -e "$HERE/sound/sound_banks/${f##*/}" ] || rm -f "$f"
+done
 # (an included file is no make dependency of the sequence: touch the sequence when the include changed)
 if ! cmp -s "$HERE/sound/sequences/e64_voices.inc" "$TREE/sound/sequences/e64_voices.inc"; then
   cp "$HERE/sound/sequences/e64_voices.inc" "$TREE/sound/sequences/e64_voices.inc"
